@@ -2712,6 +2712,7 @@ body.fs-filled .book-page{ max-width:none; width:100%; }
   .save-text{ min-height:200px; }
 }
 .save-note{ font-size:14px; color:var(--ink-faint); margin:6px 0 0; }
+.save-note:empty{ display:none; }
 .privacy-notice{ border-left:4px solid #8f5a47; background:#FBF3EE; padding:12px 16px; margin:0 0 14px; border-radius:6px; }
 .privacy-notice p{ margin:0; font-size:15px; line-height:1.55; color:#221D14; }
 .privacy-notice p + p{ margin-top:6px; }
@@ -3680,6 +3681,57 @@ body{ height:auto; min-height:100%; }
   cursor:pointer;
 }
 .lg-del:hover{ color:var(--ink); }
+
+/* --- Cohesion: one style for each kind of thing, on every page --- */
+/* writing space added where a page asks for writing */
+#pageBody .rp-field[data-key]:not(.r-writingpage){
+  min-height:93px; line-height:31px; padding:0 2px; outline:none;
+  margin:4px 0 18px;
+  background-image:repeating-linear-gradient(to bottom,
+    transparent 0, transparent 30px, var(--rule-ink) 30px, var(--rule-ink) 31px);
+  background-attachment:local; white-space:pre-wrap; word-break:break-word;
+}
+#pageBody .rp-field[data-key]:empty::before{ content:attr(data-placeholder); color:#C4BCA8; }
+#pageBody .r-writingpage[data-key]{ padding:14px 16px; outline:none; white-space:pre-wrap; }
+/* every module's closing words */
+#pageBody .r-closing{
+  font-family:'Delius',cursive; font-size:26px; line-height:1.5; font-weight:400;
+  color:var(--accent-part); text-align:center; letter-spacing:0.01em;
+  max-width:34em; margin:26px auto 10px;
+}
+/* questions inside exercises: one size, one slant, one colour */
+#pageBody .sib-ask, #pageBody .sq-q, #pageBody .r-numlist .nl-item,
+#pageBody .step-subs li{
+  font-family:'Karla',sans-serif; font-size:17px; font-style:italic;
+  font-weight:400; color:var(--ink-body);
+}
+/* circle-the-word lists: one look */
+#pageBody .r-wordlist li, #pageBody .pv-list li, #pageBody .r-circlelist .cl-word,
+#pageBody .attune-practices .np-name, #pageBody .example-2col li{
+  font-family:'Karla',sans-serif !important; font-size:17px !important;
+  font-style:italic !important; font-weight:400 !important;
+  color:var(--ink-body); text-align:left !important;
+}
+#pageBody .example-2col li, #pageBody .attune-practices .np-row{ padding-left:0 !important; }
+#pageBody .example-2col li::before,
+#pageBody .attune-practices .np-row::before{ display:none !important; }
+#pageBody .r-wordlist, #pageBody .pv-list{ text-align:left; }
+/* small capital labels are always in the label font */
+#pageBody .toc-part-num, #pageBody .map-cap, #pageBody .ex-label,
+#pageBody .map-exlab, #pageBody .say-exlab{ font-family:'Nunito Sans',sans-serif; }
+/* "For example" labels: one look */
+#pageBody .ex-label, #pageBody .map-exlab, #pageBody .say-exlab{
+  font-size:9.5px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase;
+  color:#B7AE9A;
+}
+/* reading text is always in the reading font */
+#pageBody .pair-a, #pageBody .pair-line, #pageBody .need-state,
+#pageBody .np-dose, #pageBody .say-payoff{ font-family:'Karla',sans-serif; }
+/* bold is one weight and one colour */
+#pageBody strong, #pageBody .pp-note{ font-weight:600; color:#221D14; }
+/* writing lines all the same strength */
+#pageBody .blank-rule{ border-bottom-color:rgba(var(--accent-rgb) / 30%); }
+.ct-close{ font-family:'Karla',sans-serif; }
 </style>
 </head>
 <body data-view="home" id="appBody">
@@ -3720,8 +3772,7 @@ body{ height:auto; min-height:100%; }
 <div class="confirm-overlay" id="eraseOverlay" hidden>
   <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="eraseTitle">
     <h2 class="confirm-title" id="eraseTitle">Erase all your inputs?</h2>
-    <p class="confirm-text">Are you sure you want to erase all your inputs this far? This removes every answer, state card and practice log entry saved in this browser. It cannot be undone.</p>
-    <p class="confirm-text confirm-tip">To keep a copy, use Save my journal as a file first.</p>
+    <p class="confirm-text">Are you sure you want to erase all your inputs this far? This removes every answer, state card and practice log entry from your account and all your devices. It cannot be undone.</p>
     <div class="confirm-actions">
       <button type="button" class="confirm-cancel" id="eraseCancel">Cancel</button>
       <button type="button" class="confirm-yes" id="eraseConfirm">Yes, erase everything</button>
@@ -4284,7 +4335,6 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .rd-list .rd-x{ background:none; border:1px solid #d9c3b8; color:#8f5a47; border-radius:999px; font-family:inherit; font-size:13px; padding:4px 10px; cursor:pointer; }
 .rd-count{ font-size:13px; color:#6b6356; margin-top:8px; }
 .cloud-card.wide{ width:min(520px, 100%); }
-.erase-cloud-note{ display:block; }
 `;
   document.head.appendChild(css);
 
@@ -4297,10 +4347,6 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   function closeOverlay(){ if(!busy && launched) overlay.hidden = true; }
   overlay.addEventListener('click', e => { if(e.target === overlay) closeOverlay(); });
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && !overlay.hidden) closeOverlay(); });
-
-  const eraseTip = document.querySelector('#eraseOverlay .confirm-tip');
-  if(eraseTip) eraseTip.insertAdjacentHTML('beforebegin',
-    '<p class="confirm-text erase-cloud-note">This also erases them from your account and your other devices.</p>');
 
   // f: { title, html, primary, onPrimary, secondary, onSecondary, warn, working, isReady, after, wide }
   function step(f){
@@ -4515,8 +4561,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   function stepDelete(){
     step({
       title: 'Delete your journal?',
-      html: `<p class="confirm-text">This permanently deletes everything you have written in the journal, from your account and every device. It cannot be undone.</p>
-             <p class="confirm-text confirm-tip">To keep a copy, use Save my journal as a file first.</p>`,
+      html: `<p class="confirm-text">This permanently deletes everything you have written in the journal, from your account and every device. It cannot be undone.</p>`,
       primary: 'Yes, delete everything', working: 'Deleting…', secondary: 'Cancel', warn: true,
       onPrimary: async () => {
         await api('/rest/v1/journals?' + uidQ(), { method: 'DELETE', prefer: 'return=minimal' });
