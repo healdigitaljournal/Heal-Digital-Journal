@@ -4004,7 +4004,7 @@ const CLOUD = {
   // --------------------------------------------- the reader's journal (memory)
   const mem = new Map();
   let meta = {};
-  let dek = null, version = 0, keysWrap = null, launched = false, isAdmin = false;
+  let dek = null, version = 0, keysWrap = null, launched = false, isAdmin = false, isReviewer = false;
 
   window.JSTORE = {
     getItem: k => mem.has(k) ? mem.get(k) : null,
@@ -4208,6 +4208,7 @@ const CLOUD = {
     try { await pull(); } catch(e){ setStatus(e.offline ? 'offline' : 'error'); }
     const src = await loadApp();
     isAdmin = !!(await rpc('is_admin').catch(() => false));
+    isReviewer = !!(await rpc('is_reviewer').catch(() => false));
     if(LEGACY.some(k => ls.get(k) != null)) await askLegacy();
     launch(src);
   }
@@ -4221,6 +4222,7 @@ const CLOUD = {
     s.textContent = src;
     document.body.appendChild(s);
     markActive();
+    if(isAdmin || isReviewer) startNotes();
   }
 
   // Answers kept on this device before accounts existed: offer to move them in,
@@ -4335,6 +4337,34 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .rd-list .rd-x{ background:none; border:1px solid #d9c3b8; color:#8f5a47; border-radius:999px; font-family:inherit; font-size:13px; padding:4px 10px; cursor:pointer; }
 .rd-count{ font-size:13px; color:#6b6356; margin-top:8px; }
 .cloud-card.wide{ width:min(520px, 100%); }
+.rn-fab{ position:fixed; left:16px; bottom:16px; z-index:900; display:flex; align-items:center; gap:7px;
+  padding:9px 15px; background:#6B8F71; color:#fff; border:none; border-radius:999px; font-family:inherit; font-size:14px;
+  box-shadow:0 4px 14px rgba(34,29,20,0.22); cursor:pointer; }
+.rn-fab:hover{ background:#5d7f63; }
+.rn-fab[hidden]{ display:none; }
+.rn-fab .rn-count{ min-width:20px; padding:1px 6px; border-radius:999px; background:#fff; color:#56775c; font-size:12px; font-weight:700; text-align:center; }
+.rn-fab .rn-count:empty{ display:none; }
+.rn-where{ font-size:13px; color:#6b6356; margin:0 0 10px; }
+.rn-list{ list-style:none; margin:10px 0 0; padding:0; max-height:min(42vh, 360px); overflow:auto; }
+.rn-note{ padding:10px 12px; margin-top:8px; border:1px solid #e4ddd0; border-left:4px solid #6B8F71; border-radius:8px; background:#fff; }
+.rn-note:first-child{ margin-top:0; }
+.rn-note.done{ border-left-color:#cfc6b4; background:#faf8f3; }
+.rn-note.done .rn-body{ color:#8a8170; }
+.rn-meta{ font-size:12.5px; color:#6b6356; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
+.rn-meta strong{ color:#221D14; font-weight:600; }
+.rn-tag{ font-size:11px; letter-spacing:0.06em; text-transform:uppercase; font-weight:700; color:#8a8170; border:1px solid #cfc6b4; border-radius:999px; padding:0 7px; }
+.rn-body{ margin:6px 0 0; font-size:15px; line-height:1.45; color:#221D14; white-space:pre-wrap; word-wrap:break-word; }
+.rn-acts{ display:flex; gap:14px; margin-top:6px; }
+.rn-acts .cloud-link{ font-size:13px; }
+.rn-empty{ font-size:14.5px; color:#6b6356; margin:6px 0 0; }
+.rn-group{ margin-top:14px; }
+.rn-group:first-child{ margin-top:0; }
+.rn-ghead{ display:flex; align-items:baseline; gap:10px; justify-content:space-between; }
+.rn-glabel{ font-size:13.5px; font-weight:600; color:#4a463d; }
+.rn-go{ flex:none; background:none; border:1px solid #b9cdb9; color:#56775c; border-radius:999px; font-family:inherit; font-size:12.5px; padding:3px 10px; cursor:pointer; }
+.rn-all{ max-height:min(56vh, 480px); overflow:auto; margin-top:10px; }
+.rn-filter{ display:flex; gap:8px; align-items:center; font-size:14px; color:#4a463d; margin-top:4px; }
+.rd-list .rd-name{ color:#6b6356; font-size:13px; }
 `;
   document.head.appendChild(css);
 
@@ -4615,6 +4645,199 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     });
   }
 
+  // ---- reviewers (admins only)
+  async function stepReviewers(note){
+    waitStep('Reviewers', 'Loading the list…');
+    let list;
+    try { list = await api('/rest/v1/reviewers?select=email,name&order=email'); }
+    catch(e){ return step({ title: 'Reviewers', html: `<p class="confirm-text">${e.offline ? 'Could not connect. Check your internet connection.' : 'The list could not be loaded.'}</p>`, primary: 'Close', onPrimary: async () => { overlay.hidden = true; } }); }
+    step({
+      title: 'Reviewers', wide: true,
+      html: `<p class="confirm-text">Reviewers can open the journal and leave notes on any page. You see every note; each reviewer sees only their own, and readers never see any.</p>
+             <label for="rvMail">Email address</label>
+             <input type="email" id="rvMail" autocapitalize="off" spellcheck="false" placeholder="name@example.com">
+             <label for="rvName">Name shown on their notes</label>
+             <input type="text" id="rvName" placeholder="First name">
+             ${note ? `<p class="confirm-text" style="color:#56775c;margin-top:8px">${esc(note)}</p>` : ''}
+             <ul class="rd-list" id="rvList">${list.map(r => `<li><span class="rd-mail">${esc(r.email)}${r.name ? ` <span class="rd-name">· ${esc(r.name)}</span>` : ''}</span><button type="button" class="rd-x" data-mail="${esc(r.email)}">Remove</button></li>`).join('') || '<li>No reviewers yet.</li>'}</ul>
+             <p class="rd-count">${list.length} ${list.length === 1 ? 'reviewer' : 'reviewers'}</p>`,
+      primary: 'Add reviewer', working: 'Adding…', secondary: 'Close',
+      isReady: () => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('rvMail').trim()),
+      onPrimary: async () => {
+        const email = val('rvMail').trim().toLowerCase(), name = val('rvName').trim().slice(0, 60);
+        await api('/rest/v1/reviewers?on_conflict=email', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: [{ email, name: name || null }] });
+        stepReviewers('Added ' + email + '.');
+      },
+      after: () => {
+        card.querySelectorAll('.rd-x').forEach(b => b.onclick = () => {
+          const mail = b.dataset.mail;
+          step({
+            title: 'Remove this reviewer?',
+            html: `<p class="confirm-text"><strong>${esc(mail)}</strong> will no longer see or add notes. Notes they already left are kept. If they are not also on the readers list, they can no longer open the journal.</p>`,
+            primary: 'Remove', working: 'Removing…', secondary: 'Cancel', warn: true,
+            onSecondary: () => stepReviewers(),
+            onPrimary: async () => {
+              await api('/rest/v1/reviewers?email=eq.' + encodeURIComponent(mail), { method: 'DELETE', prefer: 'return=minimal' });
+              stepReviewers('Removed ' + mail + '.');
+            },
+          });
+        });
+      },
+    });
+  }
+
+  // ---- review notes (reviewers and admins): notes pinned to a page
+  let notes = [], fab = null;
+  function notePlace(){
+    try {
+      if(typeof state === 'undefined' || state.view !== 'reading') return null;
+      const lv = String(state.level), mod = DATA[lv][state.module], pt = mod.parts[state.part], pg = pt.pages[state.page];
+      if(!pg) return null;
+      return { key: `L${lv}M${state.module}P${state.part}p${state.page}`, journal: String(pg.journal),
+               label: `Level ${lv} · Module ${modNum(lv, state.module)} · ${mod.title} · ${pt.title} · page ${pg.journal}` };
+    } catch(_){ return null; }
+  }
+  const onPage = (n, place) => n.journal_page ? n.journal_page === place.journal : n.page_key === place.key;
+  // where a note's page is now: by printed page number, which survives pages being added
+  function findPage(n){
+    for(const lv of ['1', '2']) for(let mi = 0; mi < DATA[lv].length; mi++){
+      const parts = DATA[lv][mi].parts;
+      for(let pi = 0; pi < parts.length; pi++){
+        const g = parts[pi].pages.findIndex(p => String(p.journal) === n.journal_page);
+        if(g !== -1) return { level: lv, module: mi, part: pi, page: g };
+      }
+    }
+    const m = /^L(\d)M(\d+)P(\d+)p(\d+)$/.exec(n.page_key || '');
+    return m ? { level: m[1], module: +m[2], part: +m[3], page: +m[4] } : null;
+  }
+  function pageOrder(n){
+    const p = findPage(n);
+    return p ? ((+p.level) * 1e9 + p.module * 1e6 + p.part * 1e3 + p.page) : 9e12;
+  }
+  async function loadNotes(){
+    try { notes = await api('/rest/v1/review_notes?select=*&order=created_at') || []; } catch(_){}
+    paintFab();
+  }
+  function paintFab(){
+    if(!fab) return;
+    const place = notePlace();
+    fab.hidden = !place || !overlay.hidden;
+    if(!place) return;
+    const n = notes.filter(x => !x.done && onPage(x, place)).length;
+    fab.querySelector('.rn-count').textContent = n ? String(n) : '';
+    fab.setAttribute('aria-label', n ? `Notes on this page (${n} open)` : 'Notes on this page');
+  }
+  function startNotes(){
+    fab = document.createElement('button');
+    fab.type = 'button'; fab.className = 'rn-fab'; fab.hidden = true;
+    fab.innerHTML = 'Notes <span class="rn-count"></span>';
+    fab.onclick = () => { const p = notePlace(); if(p) stepNotes(p); };
+    document.body.appendChild(fab);
+    const orig = window.render;
+    if(typeof orig === 'function') window.render = function(){ const r = orig.apply(this, arguments); paintFab(); return r; };
+    new MutationObserver(paintFab).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
+    loadNotes();
+    setInterval(() => { if(dek) loadNotes(); }, 120000);
+  }
+  const when = t => { const d = new Date(t);
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+  function noteHTML(n){
+    const mine = n.author_email === session.user.email;
+    return `<li class="rn-note${n.done ? ' done' : ''}">
+      <div class="rn-meta"><strong>${esc(n.author_name || n.author_email)}</strong><span>${esc(when(n.created_at))}</span>${n.done ? '<span class="rn-tag">Done</span>' : ''}</div>
+      <p class="rn-body">${esc(n.body)}</p>
+      <div class="rn-acts">
+        <button type="button" class="cloud-link" data-act="done" data-id="${esc(n.id)}" data-v="${n.done ? '0' : '1'}">${n.done ? 'Reopen' : 'Mark done'}</button>
+        ${mine || isAdmin ? `<button type="button" class="cloud-link warn" data-act="del" data-id="${esc(n.id)}">Delete</button>` : ''}
+      </div></li>`;
+  }
+  function wireNoteActs(back){
+    card.querySelectorAll('[data-act=done]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await api('/rest/v1/review_notes?id=eq.' + encodeURIComponent(b.dataset.id), { method: 'PATCH', prefer: 'return=minimal', body: { done: b.dataset.v === '1' } });
+        await loadNotes(); back();
+      } catch(e){ b.disabled = false; err(e.offline ? 'Could not connect. Check your internet connection and try again.' : 'That did not save. Please try again.'); }
+    });
+    card.querySelectorAll('[data-act=del]').forEach(b => b.onclick = () => {
+      const id = b.dataset.id;
+      step({
+        title: 'Delete this note?',
+        html: '<p class="confirm-text">The note is removed for everyone. This cannot be undone.</p>',
+        primary: 'Delete', working: 'Deleting…', secondary: 'Cancel', warn: true,
+        onSecondary: back,
+        onPrimary: async () => {
+          await api('/rest/v1/review_notes?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+          await loadNotes(); back();
+        },
+      });
+    });
+  }
+  async function stepNotes(place){
+    const back = () => stepNotes(place);
+    const mine = notes.filter(n => onPage(n, place));
+    step({
+      title: isAdmin ? 'Notes on this page' : 'My notes on this page', wide: true,
+      html: `<p class="rn-where"></p>
+             ${isAdmin ? '' : '<p class="confirm-text confirm-tip" style="margin:-4px 0 10px">Only you and the journal\'s admin can see your notes.</p>'}
+             ${mine.length ? `<ul class="rn-list">${mine.map(noteHTML).join('')}</ul>` : '<p class="rn-empty">No notes on this page yet.</p>'}
+             <label for="rnBody">Add a note</label>
+             <textarea id="rnBody" maxlength="5000" placeholder="What should change on this page?"></textarea>
+             <button type="button" class="cc-alt" id="rnAll">${isAdmin ? 'See all notes' : 'See all my notes'}</button>`,
+      primary: 'Save note', working: 'Saving…', secondary: 'Close',
+      isReady: () => val('rnBody').trim().length > 0,
+      onPrimary: async () => {
+        await api('/rest/v1/review_notes', { method: 'POST', prefer: 'return=minimal',
+          body: { page_key: place.key, page_label: place.label, journal_page: place.journal, body: val('rnBody').trim() } });
+        await loadNotes(); back();
+      },
+      after: () => {
+        card.querySelector('.rn-where').textContent = place.label;
+        card.querySelector('#rnAll').onclick = () => stepAllNotes();
+        wireNoteActs(back);
+        const t = card.querySelector('#rnBody'); if(t) setTimeout(() => t.focus(), 40);
+      },
+    });
+  }
+  async function stepAllNotes(showDone){
+    const title = isAdmin ? 'All review notes' : 'My notes';
+    waitStep(title, 'Loading notes…');
+    await loadNotes();
+    const back = () => stepAllNotes(showDone);
+    const open = notes.filter(n => !n.done).length;
+    const list = notes.filter(n => showDone || !n.done);
+    const groups = new Map();
+    list.slice().sort((a, b) => pageOrder(a) - pageOrder(b)).forEach(n => {
+      const k = n.journal_page || n.page_key;
+      if(!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(n);
+    });
+    step({
+      title, wide: true,
+      html: `<p class="rd-count" style="margin-top:0">${open} open ${open === 1 ? 'note' : 'notes'}, ${notes.length - open} done</p>
+             <label class="rn-filter"><input type="checkbox" id="rnShowDone"${showDone ? ' checked' : ''}> Show done notes</label>
+             <div class="rn-all">${groups.size ? [...groups.values()].map(g => `<div class="rn-group">
+               <div class="rn-ghead"><span class="rn-glabel">${esc(g[0].page_label)}</span><button type="button" class="rn-go" data-id="${esc(g[0].id)}">Go to page</button></div>
+               <ul class="rn-list">${g.map(noteHTML).join('')}</ul></div>`).join('')
+               : `<p class="rn-empty">${notes.length ? 'No open notes.' : 'No notes yet. Open any page and use the Notes button to add one.'}</p>`}</div>`,
+      secondary: 'Close',
+      after: () => {
+        card.querySelector('#rnShowDone').onchange = e => stepAllNotes(e.target.checked);
+        card.querySelectorAll('.rn-go').forEach(b => b.onclick = () => {
+          const n = notes.find(x => x.id === b.dataset.id), p = n && findPage(n);
+          if(!p) return err('That page could not be found.');
+          state.level = p.level; state.module = p.module; state.part = p.part; state.page = p.page;
+          state.view = 'reading';
+          overlay.hidden = true;
+          render();
+          window.scrollTo(0, 0);
+        });
+        wireNoteActs(back);
+      },
+    });
+  }
+
   // ---- the panel in the save area
   function statusLine(){
     if(status === 'offline') return ['off', 'Offline. Your writing is kept safely on this device and will be saved to your account when you are back online.'];
@@ -4642,7 +4865,9 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     box.innerHTML = `<p class="cb-head">Your account</p>
       <p>Signed in as <strong></strong>.</p>
       <p class="cb-status" id="cloudStatus"></p>
+      ${isAdmin || isReviewer ? `<button type="button" class="cloud-main" id="cloudNotes">${isAdmin ? 'Review notes' : 'My notes'}</button>` : ''}
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReaders">Manage readers</button>' : ''}
+      ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReviewers">Manage reviewers</button>' : ''}
       <div class="cloud-links">
         <button type="button" class="cloud-link" id="cloudLock">Lock now</button>
         <button type="button" class="cloud-link" id="cloudPass">Change password</button>
@@ -4655,6 +4880,8 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     box.querySelector('#cloudOut').onclick = stepSignOut;
     box.querySelector('#cloudDel').onclick = stepDelete;
     if(isAdmin) box.querySelector('#cloudReaders').onclick = () => stepReaders();
+    if(isAdmin) box.querySelector('#cloudReviewers').onclick = () => stepReviewers();
+    if(isAdmin || isReviewer) box.querySelector('#cloudNotes').onclick = () => stepAllNotes();
     paintStatus();
   };
   setInterval(paintStatus, 30000);
