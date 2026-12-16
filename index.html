@@ -3893,6 +3893,14 @@ html[data-theme="dark"] .dp-sw{ border-color:rgba(255,255,255,0.25); }
 .intro-row > .lvl-progress{ margin:0; min-height:62px; box-sizing:border-box; padding:14px 22px; background:var(--paper);
   border-radius:14px; box-shadow:0 6px 16px rgba(34,29,20,0.08); font-size:14px; }
 .intro-row > .lvl-progress .mbp-bar{ flex:1 1 auto; max-width:none; height:8px; }
+/* "You left off in" is the third box in that row */
+.intro-row > .how-to{ order:1; } .intro-row > .lvl-progress{ order:2; }
+.intro-row > .resume-bar{ order:3; margin:0; min-height:62px; box-sizing:border-box; border-radius:14px;
+  padding:10px 14px 10px 18px; flex-wrap:nowrap; }
+.intro-row > .resume-bar .rb-where{ font-size:14px; }
+.intro-row > .resume-bar .rb-k{ font-size:11px; }
+@media (min-width:1000px){ .intro-row.has-resume{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
+@media (min-width:700px) and (max-width:999px){ .intro-row > .resume-bar{ grid-column:1 / -1; } }
 @media (max-width:699px){ .intro-row{ grid-template-columns:minmax(0,1fr); gap:12px; } }
 /* Your account and Erase sit at the bottom of the home page (Alexis, Dec 2026) */
 .home-page > .save-bar{ order:99; margin-top:10px; }
@@ -4030,10 +4038,7 @@ html[data-theme="dark"] .contents-tab{ background:var(--paper); color:var(--ink-
     <div class="home-masthead">
       <h1>The whole journey, at a glance</h1>
       <p class="home-sub">Tap a skill to jump straight to the page where it's taught — or tap a module title to start it from the beginning.</p>
-      <p class="home-credit">
-        <span>This digital journal was designed and developed by</span>
-        Alexis Rogulski
-      </p>
+      <p class="home-credit">Created by Somia International, digital edition by Alexis Rogulski</p>
     </div>
     <button class="how-to" id="showIntro" type="button">
       <span class="how-to-q" aria-hidden="true">?</span>
