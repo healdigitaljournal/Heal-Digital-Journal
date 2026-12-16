@@ -3866,6 +3866,39 @@ html[data-theme="dark"] .somia-mark{ filter:invert(0.88) sepia(0.15); }
 html[data-theme="dark"] .pause-stay{ color:var(--ink-soft) !important; }
 html[data-theme="dark"] .r-label{ color:#2f2c27; }
 html[data-theme="dark"] .dp-sw{ border-color:rgba(255,255,255,0.25); }
+
+/* ---------------- home: module cards (chosen by Alexis, Dec 2026) ----------------
+   Each module is its own card: one across on phones, two on tablets, three on
+   laptops and larger. "Erase all my answers" sits above the Level bar. */
+.home-wrap > .somia-mark{ display:none; }
+.home-page{ background:none !important; box-shadow:none !important; border-radius:0; padding:0;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:stretch; }
+.home-page > .lvl-progress{ grid-column:1 / -1; margin:0; background:var(--paper); border-radius:var(--radius-card);
+  padding:12px 18px; box-shadow:0 2px 12px rgba(34,29,20,0.05); }
+.home-page .mod-block, .home-page .mod-block:last-child{ background:var(--paper); border-radius:var(--radius-card);
+  border-bottom:none; box-shadow:0 2px 12px rgba(34,29,20,0.06); }
+.home-page > .mod-row{ flex-direction:column; gap:14px; }
+.home-page > .mod-row > .mod-block{ flex:1 1 auto; }
+.home-page > .mod-row > .sc-entry{ flex:0 0 auto; }
+.home-page .mod-block-sup{ margin-top:0; }
+.home-page .mb-progress{ flex-wrap:wrap; row-gap:4px; }
+.home-page .mbp-bar{ flex:0 1 120px; }
+.home-page .mbp-text{ white-space:nowrap; }
+.home-page > .save-bar{ position:static; width:auto; max-height:none; overflow:visible; background:none; border:none;
+  box-shadow:none; padding:0; margin:0; justify-self:start; grid-column:1 / -1; }
+.home-page > .save-bar .erase-btn{ width:auto; padding:8px 22px; }
+@media (max-width:699px){ .home-page{ padding:0 10px; } }
+@media (min-width:700px){
+  .home-wrap{ max-width:1500px; padding-left:28px; padding-right:28px; box-sizing:border-box; }
+  .home-page{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:18px; }
+  .home-page > .mod-row{ gap:18px; }
+  .home-page .mod-block{ padding:22px 22px 20px; }
+}
+@media (min-width:1000px){
+  .home-wrap{ padding-left:40px; padding-right:40px; }
+  .home-masthead{ padding:20px 26px 16px; }
+}
+@media (min-width:1280px){ .home-page{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
 </style>
 </head>
 <body data-view="home" id="appBody">
