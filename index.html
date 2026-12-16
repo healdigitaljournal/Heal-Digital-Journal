@@ -4141,7 +4141,7 @@ html[data-theme="dark"] .scp-box{ background:rgba(var(--accent-rgb) / 10%); }
 // Sign-in gate and encrypted storage.
 //
 // Nothing of the journal is in this file. After a reader on the approved list
-// signs in (email code on a new device, then their password), the journal is
+// signs in (their email and password; no emailed code), the journal is
 // fetched from Supabase and started. Everything the reader writes is encrypted
 // in the browser with a key that only their password (or their one-time
 // recovery code) unlocks. The server, and this device, only hold encrypted
@@ -4419,10 +4419,34 @@ const CLOUD = {
   }
 
   // -------------------------------------------------- sign-in and unlocking
-  async function sendCode(email){ await raw('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }); }
-  async function verifyCode(email, code){
-    takeSession(await raw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email, token: code } }));
+  // Sign-in is by email and password, with no emailed code. The password is
+  // never sent: Supabase gets a separate sign-in secret made from it (PBKDF2,
+  // its own salt), so the server cannot use what it holds to open the journal.
+  const AUTH_ITER = 100000, AUTH_SET = 'somia-auth-set';
+  async function authSecret(email, pass){
+    const base = await crypto.subtle.importKey('raw', enc.encode(normPass(pass)), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256',
+      salt: enc.encode('somia-heal-signin:' + String(email).trim().toLowerCase()), iterations: AUTH_ITER }, base, 256);
+    return b64(new Uint8Array(bits));
   }
+  async function signInPass(email, pass){
+    takeSession(await raw('/auth/v1/token?grant_type=password', { method: 'POST',
+      body: { email, password: await authSecret(email, pass) } }));
+  }
+  async function signUpPass(email, pass){
+    const d = await raw('/auth/v1/signup', { method: 'POST', body: { email, password: await authSecret(email, pass) } });
+    if(!d || !d.access_token){ const e = new ApiError('no session'); e.noSession = true; throw e; }
+    takeSession(d);
+  }
+  // Keeps the sign-in secret in step with the password (after a change or a
+  // reset, and once for accounts first made with an emailed code).
+  const authSetFor = () => (ls.get(AUTH_SET) || '').split(',').includes(session.user.id);
+  async function setAuthPass(pass){
+    try { await api('/auth/v1/user', { method: 'PUT', body: { password: await authSecret(session.user.email, pass) } }); }
+    catch(e){ if(e.code !== 'same_password'){ ls.set(AUTH_SET, (ls.get(AUTH_SET) || '').split(',').filter(x => x && x !== session.user.id).join(',') || null); throw e; } }
+    if(!authSetFor()) ls.set(AUTH_SET, [(ls.get(AUTH_SET) || ''), session.user.id].filter(Boolean).join(','));
+  }
+  const ensureAuthPass = pass => { if(session && !authSetFor()) setAuthPass(pass).catch(e => console.warn('sign-in password not updated', e)); };
   async function unwrapWith(secret, which){
     let keys = null, online = true;
     try { const row = await getRow(); if(row) keys = row.keys; }
@@ -4567,7 +4591,7 @@ const CLOUD = {
     if(dek && status !== 'saved'){ clearTimeout(pushTimer); try { await Promise.race([push(), sleep(4000)]); } catch(_){} }
     const tok = session && session.access_token;
     if(tok) raw('/auth/v1/logout', { method: 'POST', token: tok }).catch(() => {});
-    setSession(null); vault = null; saveVault();
+    setSession(null); vault = null; saveVault(); ls.set(AUTH_SET, null);
     dek = null;
     location.reload();
   }
@@ -4709,35 +4733,82 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   function stepEmail(prefill){
     step({
       title: 'Sign in',
-      html: `<p class="confirm-text">Enter the email address you registered with Somia. We will email you a sign-in code.</p>
+      html: `<p class="confirm-text">Enter the email address you registered with Somia and your password.</p>
              <label for="ccEmail">Email address</label>
-             <input type="email" id="ccEmail" autocomplete="username email" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}">`,
-      primary: 'Send my code', working: 'Sending…',
-      isReady: () => /^\S+@\S+\.\S+$/.test(val('ccEmail').trim()),
+             <input type="email" id="ccEmail" autocomplete="username email" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}">
+             <label for="ccPass">Password</label>
+             <input type="password" id="ccPass" autocomplete="current-password">
+             <button type="button" class="cc-alt" id="ccNew">First time here? Create your password</button><br>
+             <button type="button" class="cc-alt" id="ccForgot">Forgot your password?</button>`,
+      primary: 'Open my journal', working: 'Opening…',
+      isReady: () => /^\S+@\S+\.\S+$/.test(val('ccEmail').trim()) && val('ccPass').length > 0,
       onPrimary: async () => {
-        const email = val('ccEmail').trim().toLowerCase();
-        try { await sendCode(email); }
-        catch(e){ if(e.status === 429) throw friendly('Too many codes have been sent. Please wait a few minutes, then try again.', e); throw e; }
-        stepCode(email);
+        const email = val('ccEmail').trim().toLowerCase(), pass = val('ccPass');
+        try { await signInPass(email, pass); }
+        catch(e){
+          if(e.status === 429) throw friendly('Too many tries. Please wait a few minutes, then try again.', e);
+          if(!e.offline) throw friendly('That email and password did not match. If this is your first time, choose “First time here?” below.', e);
+          throw e;
+        }
+        await afterSignIn(pass);
+      },
+      after: () => {
+        card.querySelector('#ccNew').onclick = () => stepCreate(val('ccEmail').trim());
+        card.querySelector('#ccForgot').onclick = () => stepForgotOut(val('ccEmail').trim());
       },
     });
   }
-  function stepCode(email){
+  async function afterSignIn(pass){
+    if((await rpc('is_reader').catch(() => true)) === false) return stepNotReader();
+    const row = await getRow();
+    if(!row){ const { rawKey, rec } = await createJournal(pass); ensureAuthPass(pass); return stepRecovery(rec, rawKey); }
+    keysWrap = row.keys;
+    let k;
+    try { k = await unwrapRaw(row.keys.pass, normPass(pass)); }
+    catch(_){ return stepUnlock(); }          // the journal password differs from the sign-in one
+    ensureAuthPass(pass);
+    try { await openJournal(k); }
+    catch(e){ if(e.notReader) return stepNotReader(); throw e; }
+  }
+  function stepCreate(prefill){
     step({
-      title: 'Check your email',
-      html: `<p class="confirm-text">We sent a code to <strong>${esc(email)}</strong>. It can take a minute to arrive, and it may be in your spam folder.</p>
-             <label for="ccCode">Code</label>
-             <input type="text" id="ccCode" class="cc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">`,
-      primary: 'Continue', working: 'Checking…', secondary: 'Use a different email',
-      onSecondary: () => stepEmail(email),
-      isReady: () => /^\d{6,10}$/.test(val('ccCode').replace(/\s/g, '')),
+      title: 'Create your password',
+      html: `<p class="confirm-text">First time here? Enter the email address you registered with Somia and choose a password. Your journal is locked with this password, which only you know. Somia cannot read your answers, and cannot reset this password for you.</p>
+             <label for="ccEmail">Email address</label>
+             <input type="email" id="ccEmail" autocomplete="username email" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}">
+             <label for="ccP1">Password</label>
+             <input type="password" id="ccP1" autocomplete="new-password">
+             <label for="ccP2">Type it again</label>
+             <input type="password" id="ccP2" autocomplete="new-password">
+             <p class="confirm-text confirm-tip" style="margin-top:8px">At least 8 characters. A short sentence you will remember works well.</p>`,
+      primary: 'Continue', working: 'Setting up your journal…', secondary: 'Back to sign in',
+      onSecondary: () => stepEmail(val('ccEmail').trim()),
+      isReady: () => /^\S+@\S+\.\S+$/.test(val('ccEmail').trim()) && passOk(),
       onPrimary: async () => {
-        try { await verifyCode(email, val('ccCode').replace(/\s/g, '')); }
-        catch(e){ if(!e.offline) throw friendly('That code did not work. Check it, or go back and send a new one.', e); throw e; }
+        const email = val('ccEmail').trim().toLowerCase(), pass = val('ccP1');
+        try { await signUpPass(email, pass); }
+        catch(e){
+          if(e.code === 'user_already_exists' || /already registered/i.test(e.message)) throw friendly('This email already has an account. Go back and sign in with your password.', e);
+          if(e.status === 429) throw friendly('Too many tries. Please wait a few minutes, then try again.', e);
+          if(e.code === 'weak_password') throw friendly('Please choose a longer password.', e);
+          if(!e.offline) throw friendly('Your account could not be created right now. Please try again later, or contact Somia.', e);
+          throw e;
+        }
         if((await rpc('is_reader').catch(() => true)) === false) return stepNotReader();
         const row = await getRow();
-        if(row){ keysWrap = row.keys; stepUnlock(); } else stepNewPass();
+        if(row){ keysWrap = row.keys; return stepUnlock(); }
+        const { rawKey, rec } = await createJournal(pass);
+        ls.set(AUTH_SET, [(ls.get(AUTH_SET) || ''), session.user.id].filter(Boolean).join(','));
+        stepRecovery(rec, rawKey);
       },
+    });
+  }
+  function stepForgotOut(email){
+    step({
+      title: 'Forgot your password?',
+      html: `<p class="confirm-text">If the journal is still open on another of your devices, open it there and choose “Forgot your password?”. Your recovery code lets you choose a new one.</p>
+             <p class="confirm-text confirm-tip">Otherwise, please contact Somia.</p>`,
+      primary: 'Back to sign in', onPrimary: async () => stepEmail(email),
     });
   }
   function stepNotReader(){
@@ -4766,7 +4837,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       html: `<p class="confirm-text">Your journal is locked with a password that only you know. Somia cannot read your answers, and cannot reset this password for you.</p>` + passFields('Password'),
       primary: 'Continue', working: 'Setting up your journal…',
       isReady: passOk,
-      onPrimary: async () => { const { rawKey, rec } = await createJournal(val('ccP1')); stepRecovery(rec, rawKey); },
+      onPrimary: async () => { const pass = val('ccP1'); const { rawKey, rec } = await createJournal(pass); ensureAuthPass(pass); stepRecovery(rec, rawKey); },
     });
   }
   function stepRecovery(rec, rawKey){
@@ -4805,7 +4876,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
         try { k = await unwrapWith(val('ccPass'), 'pass'); }
         catch(e){
           if(e.wrong) throw friendly('That password did not match. Try again, or use your recovery code.', e);
-          if(e.expired){ setSession(null); return stepEmail(); }
+          if(e.expired){ const em = session && session.user.email; setSession(null); return stepEmail(em); }
           if(e.noRow){
             // removed from the list, or their journal was deleted
             if((await rpc('is_reader').catch(() => true)) === false) return stepNotReader();
@@ -4813,6 +4884,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
           }
           throw e;
         }
+        ensureAuthPass(val('ccPass'));
         try { await openJournal(k); }
         catch(e){ if(e.notReader) return stepNotReader(); throw e; }
       },
@@ -4845,7 +4917,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       html: passFields(),
       primary: 'Save and open my journal', working: 'Saving…',
       isReady: passOk,
-      onPrimary: async () => { await rewrapPass(rawKey, val('ccP1')); await openJournal(rawKey); },
+      onPrimary: async () => { const np = val('ccP1'); await rewrapPass(rawKey, np); await setAuthPass(np).catch(e => console.warn(e)); await openJournal(rawKey); },
     });
   }
 
@@ -4863,6 +4935,8 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
         try { k = await unwrapWith(val('ccOld'), 'pass'); }
         catch(e){ if(e.wrong) throw friendly('Your current password did not match.', e); throw e; }
         await rewrapPass(k, val('ccP1')); k.fill(0); writeCache();
+        try { await setAuthPass(val('ccP1')); }
+        catch(e){ throw friendly('Your journal password was changed, but signing in on other devices still uses the old one. Please try changing it again.', e); }
         step({ title: 'Password changed', html: '<p class="confirm-text">Use your new password from now on. Your recovery code still works.</p>',
                primary: 'Done', onPrimary: async () => { overlay.hidden = true; } });
       },
@@ -4871,7 +4945,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   function stepSignOut(){
     step({
       title: 'Sign out of this device?',
-      html: `<p class="confirm-text">Your journal stays safe in your account. Next time, you will need an email code as well as your password to open it on this device.</p>`,
+      html: `<p class="confirm-text">Your journal stays safe in your account. Next time, you will need your email address and password to open it on this device.</p>`,
       primary: 'Sign out', working: 'Signing out…', secondary: 'Cancel',
       onPrimary: signOut,
     });
