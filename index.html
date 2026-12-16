@@ -3908,6 +3908,47 @@ html[data-theme="dark"] .dp-sw{ border-color:rgba(255,255,255,0.25); }
   .home-masthead{ padding:20px 26px 16px; }
 }
 @media (min-width:1280px){ .home-page{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
+
+/* ---------------- earlier journals ---------------- */
+.nj-row{ display:flex; flex-wrap:wrap; gap:10px; margin:0 0 10px; }
+.nj-btn{ padding:8px 22px; background:none; border:1px solid var(--accent-part); border-radius:999px; color:var(--accent-part);
+  font-family:inherit; font-size:14px; cursor:pointer; }
+.nj-btn:hover{ background:rgba(var(--accent-rgb) / 8%); }
+.nj-title{ color:#4f7356; }
+.nj-label{ display:block; font-size:13px; color:#6b6356; margin:14px 0 6px; }
+.nj-input{ width:100%; box-sizing:border-box; padding:9px 12px; border:1px solid #d9d2c3; border-radius:8px; font:inherit; font-size:15px; background:#fff; color:#221D14; }
+.nj-yes{ background:#6B8F71; }
+.nj-list{ display:flex; flex-direction:column; gap:8px; margin:12px 0 4px; max-height:50vh; overflow:auto; }
+.nj-item{ display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid #e3dccd; border-radius:10px; }
+.nj-i-text{ flex:1 1 auto; min-width:0; }
+.nj-i-name{ font-size:15px; color:#221D14; overflow-wrap:anywhere; }
+.nj-i-meta{ font-size:12.5px; color:#7a7166; margin-top:2px; }
+.nj-open{ flex:none; padding:7px 16px; border:none; border-radius:999px; background:#6B8F71; color:#fff; font:inherit; font-size:14px; cursor:pointer; }
+.old-bar{ position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:40; display:flex; align-items:center; gap:16px;
+  width:max-content; max-width:calc(100vw - 24px); box-sizing:border-box; padding:10px 12px 10px 20px; border-radius:999px;
+  background:#4f6b55; color:#fff; box-shadow:0 8px 24px rgba(34,29,20,0.28); font-family:'Nunito Sans',sans-serif; }
+.ob-text{ display:flex; flex-direction:column; min-width:0; }
+.ob-k{ font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; opacity:0.85; }
+.ob-name{ font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ob-back{ flex:none; padding:8px 16px; border:none; border-radius:999px; background:#fff; color:#4f6b55; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+@media (max-width:560px){ .old-bar{ left:12px; right:12px; transform:none; width:auto; border-radius:16px; bottom:12px;
+    flex-wrap:wrap; gap:8px; padding:10px 14px 12px; }
+  .ob-text{ flex:1 1 100%; } .ob-name{ white-space:normal; } .ob-back{ flex:1 1 100%; padding:9px 12px; } }
+body.viewing-old .home-wrap, body.viewing-old .book-page{ margin-bottom:90px; }
+body.viewing-old .is-markable{ cursor:default; }
+body.viewing-old .sc-del, body.viewing-old #scAdd, body.viewing-old #lgNew, body.viewing-old #lgDel,
+body.viewing-old #eraseJournal, body.viewing-old .circle-tip{ display:none !important; }
+html[data-theme="dark"] .nj-btn{ color:var(--accent-part); border-color:var(--accent-part); }
+html[data-theme="dark"] .nj-title{ color:#9cc0a2; }
+html[data-theme="dark"] .nj-label, html[data-theme="dark"] .nj-i-meta, html[data-theme="dark"] .nj-overlay .confirm-tip{ color:var(--ink-soft); }
+html[data-theme="dark"] .nj-i-name{ color:var(--ink); }
+html[data-theme="dark"] .nj-item{ border-color:var(--card-line); }
+html[data-theme="dark"] .nj-input{ background:var(--desk-2); color:var(--ink); border-color:var(--card-line); }
+
+/* module menu button (the side menu had no way to open it) */
+[data-view="home"] .contents-tab{ display:none; }
+html[data-theme="dark"] .contents-tab{ background:var(--paper); color:var(--ink-soft); border-color:var(--card-line); }
+@media (max-width:560px){ .contents-tab{ top:auto; bottom:84px; transform:none; padding:10px 4px; gap:6px; font-size:9px; opacity:0.92; } .contents-tab svg{ width:12px; height:12px; } }
 </style>
 </head>
 <body data-view="home" id="appBody">
@@ -3921,6 +3962,10 @@ html[data-theme="dark"] .dp-sw{ border-color:rgba(255,255,255,0.25); }
       </svg>
     </button>
 
+<button class="contents-tab" id="contentsTab" type="button" title="Open the module menu" aria-label="Open the module menu">
+  <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3h12M1 7h12M1 11h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+  Modules
+</button>
 <button class="home-fab" id="homeFab" title="Back to the home page">
   <img class="somia-mark" alt="" src="data:image/png;base64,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">
   <span class="hf-text">
@@ -4062,6 +4107,7 @@ const CLOUD = {
   const SESSION_KEY = 'somia-cloud-session';
   const VAULT_KEY   = 'somia-vault';
   const ANSWERS     = 'somia-journal-v1';
+  const JOURNALS    = 'somia-journals';   // earlier journals, one entry each ('j:' + id)
   const WHOLE = { cards: 'somia-state-cards', log: 'somia-practice-log',
                   marks: 'somia-journal-marks', place: 'somia-last-place', intro: 'somia-intro-seen',
                   usage: 'somia-usage', progress: 'somia-progress', display: 'somia-display' };
@@ -4194,6 +4240,8 @@ const CLOUD = {
     const out = {};
     const a = jmem(ANSWERS, {});
     for(const k in a) out['a:' + k] = a[k];
+    const jn = jmem(JOURNALS, {});
+    for(const k in jn) out['j:' + k] = jn[k];
     for(const id in WHOLE) if(mem.has(WHOLE[id])) out[id] = mem.get(WHOLE[id]);
     return out;
   }
@@ -4208,6 +4256,10 @@ const CLOUD = {
       const a = jmem(ANSWERS, {}), k = id.slice(2);
       if(v == null) delete a[k]; else a[k] = v;
       mem.set(ANSWERS, JSON.stringify(a));
+    } else if(id.startsWith('j:')){
+      const jn = jmem(JOURNALS, {}), k = id.slice(2);
+      if(v == null) delete jn[k]; else jn[k] = v;
+      mem.set(JOURNALS, JSON.stringify(jn));
     } else if(WHOLE[id]){ v == null ? mem.delete(WHOLE[id]) : mem.set(WHOLE[id], v); }
   }
   function merge(remote){
@@ -4250,7 +4302,7 @@ const CLOUD = {
   window.cloudTouchAll = function(){
     if(!dek) return;
     const t = Date.now();
-    Object.keys(values()).forEach(id => { if(id !== 'marks' && id !== 'intro') meta[id] = t; });
+    Object.keys(values()).forEach(id => { if(id !== 'marks' && id !== 'intro' && !id.startsWith('j:')) meta[id] = t; });
     ['cards', 'log', 'place'].forEach(id => meta[id] = t);
     schedulePush();
   };
