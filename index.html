@@ -3759,6 +3759,15 @@ body{ height:auto; min-height:100%; }
   text-align:center !important; margin-left:auto !important; margin-right:auto !important;
 }
 
+/* p.162's options are centred in their columns (Alexis) */
+#pageBody .attune-practices.attune-centred,
+#pageBody .attune-practices.attune-centred .np-row,
+#pageBody .attune-practices.attune-centred .np-name{ text-align:center !important; }
+#pageBody .attune-practices.attune-centred .np-name.is-markable{
+  display:inline-block; max-width:100%; margin:0 !important;
+  padding:2px 10px !important;
+}
+
 /* The line under a page's title is a short centred rule, so it does not read
    as a second full-width line above a section heading (Alexis's preference). */
 .page-runhead{ border-bottom-color:transparent !important; }
@@ -3767,6 +3776,15 @@ body{ height:auto; min-height:100%; }
   width:120px; height:1px; background:#d9cfbd;
 }
 .page-runhead:has(.rh-centre:empty)::after{ display:none; }
+/* a header with another header straight under it is the section's title:
+   larger, no line of its own, so only one line shows (Alexis, p.136) */
+.page-body .nsm-group:has(+ .nsm-group){ border-bottom:none; padding-bottom:0; margin-bottom:0; }
+.page-body .nsm-group:has(+ .nsm-group) .nsm-name{ font-size:23px; }
+.page-body .nsm-group:has(+ .nsm-group) + .nsm-group{ margin-top:0.5em; }
+/* one line under the title: the grey rule above, not the title's own short accent line too */
+.page-runhead .rh-main::after{ display:none; }
+/* part openers' paragraphs in the ordinary text colour (Alexis) */
+.page-body p.r-text.r-text-intro, .r-text-intro.r-part-open, .page-body p.r-text.r-text-intro.r-part-open{ color:var(--ink-body); }
 /* ---- Progress, search, text size (Dec 2026) ---- */
 .mb-progress{ margin:10px 0 0 52px; display:flex; align-items:center; gap:10px; font-family:'Nunito Sans',sans-serif; font-size:12.5px; color:var(--ink-soft); }
 .mbp-bar{ flex:0 1 160px; height:5px; border-radius:999px; background:rgba(var(--accent-rgb) / 16%); overflow:hidden; display:inline-block; }
