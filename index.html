@@ -3732,6 +3732,41 @@ body{ height:auto; min-height:100%; }
 /* writing lines all the same strength */
 #pageBody .blank-rule{ border-bottom-color:rgba(var(--accent-rgb) / 30%); }
 .ct-close{ font-family:'Karla',sans-serif; }
+
+/* A circled word: the circle fits the word, not the whole column. It is drawn
+   as a ring around the word itself (box-shadow), not as a separate shape, so a
+   word at the top of a column is never split across two columns. */
+#pageBody .is-markable{ width:fit-content !important; max-width:100%; justify-self:start; align-self:start; box-sizing:border-box; }
+#pageBody .is-markable.is-circled::after{ display:none !important; }
+#pageBody .is-markable.is-circled{
+  box-shadow:0 0 0 1.5px rgba(var(--accent-rgb) / 60%);
+  border-radius:46% 54% 50% 50% / 52% 48% 52% 48%;
+}
+#pageBody .r-wordlist > li.is-markable, #pageBody .pv-list > li.is-markable,
+#pageBody .example-2col > li.is-markable, #pageBody .r-circlelist:not(.r-belieflist) .cl-word.is-markable,
+#pageBody .np-name.is-markable, #pageBody .nt-name.is-markable{
+  padding-left:8px !important; padding-right:8px !important;
+  margin-left:-8px !important; margin-right:-8px !important;
+  max-width:calc(100% + 16px);
+}
+
+/* Lists that were centred in the journal's design stay centred (Alexis's
+   preference): the word lists on pages 25, 47 and 49. */
+#pageBody .r-wordlist, #pageBody .pv-list, #pageBody .r-circlelist:not(.r-belieflist),
+#pageBody .r-circlelist:not(.r-belieflist) > li{ text-align:center !important; }
+#pageBody .r-wordlist > li.is-markable, #pageBody .pv-list > li.is-markable,
+#pageBody .r-circlelist:not(.r-belieflist) .cl-word.is-markable{
+  text-align:center !important; margin-left:auto !important; margin-right:auto !important;
+}
+
+/* The line under a page's title is a short centred rule, so it does not read
+   as a second full-width line above a section heading (Alexis's preference). */
+.page-runhead{ border-bottom-color:transparent !important; }
+.page-runhead::after{
+  content:""; position:absolute; left:50%; bottom:-1px; transform:translateX(-50%);
+  width:120px; height:1px; background:#d9cfbd;
+}
+.page-runhead:has(.rh-centre:empty)::after{ display:none; }
 </style>
 </head>
 <body data-view="home" id="appBody">
