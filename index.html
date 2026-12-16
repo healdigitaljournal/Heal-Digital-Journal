@@ -3325,8 +3325,6 @@ body.has-marked .mark-hint{ opacity:0; }
 [data-view="log"] .mark-hint,
 [data-view="log"] .mark-visit,
 [data-view="log"] .page-count{ display:none; }
-[data-view="cards"] .corner,
-[data-view="cards"] .top-turn,
 [data-view="cards"] .mark-btn,
 [data-view="cards"] .mark-hint,
 [data-view="cards"] .mark-visit,
@@ -3975,6 +3973,36 @@ html[data-theme="dark"] .nj-input{ background:var(--desk-2); color:var(--ink); b
 [data-view="home"] .contents-tab{ display:none; }
 html[data-theme="dark"] .contents-tab{ background:var(--paper); color:var(--ink-soft); border-color:var(--card-line); }
 @media (max-width:560px){ .contents-tab{ top:auto; bottom:84px; transform:none; padding:10px 4px; gap:6px; font-size:9px; opacity:0.92; } .contents-tab svg{ width:12px; height:12px; } }
+
+/* ---- State Cards as pages (Dec 2026, Alexis: option C) ---- */
+.scp-box{ background:rgba(var(--accent-rgb) / 7%); border:1px solid rgba(var(--accent-rgb) / 20%);
+  border-radius:14px; padding:16px 20px; margin:0 0 14px; }
+.scp-box .r-text{ white-space:normal; margin-bottom:0.8em; }
+.scp-box .r-text:last-child{ margin-bottom:0; }
+.scp-lab{ font-family:'Nunito Sans',sans-serif; font-size:12px; font-weight:700; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--accent-part); margin:0 0 .5em; }
+.scp-two{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.scp-two .r-text{ font-size:16px; }
+@media (max-width:700px){ .scp-two{ grid-template-columns:1fr; gap:0; } }
+.scp-go{ display:block; margin:22px auto 0; padding:11px 22px; border-radius:999px; cursor:pointer;
+  border:1px solid rgba(var(--accent-rgb) / 45%); background:rgba(var(--accent-rgb) / 10%);
+  color:var(--accent-part); font-family:'Nunito Sans',sans-serif; font-size:14px; font-weight:700; }
+.scp-go:hover{ background:rgba(var(--accent-rgb) / 18%); }
+.scp-dots{ display:flex; justify-content:center; gap:8px; margin:22px 0 4px; flex-wrap:wrap; }
+.scp-dot{ width:8px; height:8px; padding:0; border-radius:50%; border:0; cursor:pointer;
+  background:rgba(var(--accent-rgb) / 25%); }
+.scp-dot.on{ background:var(--accent-part); }
+[data-view="cards"] .sc-add{ margin-top:14px; }
+[data-view="cards"] .breadcrumb{ display:none; }
+.sc-staterow{ margin-bottom:14px; }
+.sc-card:has(.sc-del){ padding-top:34px; }
+.scp-exlab{ margin:26px 0 8px; text-align:center; }
+.sc-example{ position:relative; pointer-events:none; }
+.sc-staterow .sc-el{ font-weight:700; letter-spacing:.02em; }
+.sc-list .sc-in.sc-state{ font-family:'Delius',cursive; font-size:19px; min-height:1.6em; }
+.sc-from .sc-in.sc-state{ color:#A98A6E; }
+.sc-to .sc-in.sc-state{ color:var(--accent-part); }
+html[data-theme="dark"] .scp-box{ background:rgba(var(--accent-rgb) / 10%); }
 </style>
 </head>
 <body data-view="home" id="appBody">
