@@ -4064,6 +4064,12 @@ html[data-theme="dark"] .scp-box{ background:rgba(var(--accent-rgb) / 10%); }
   .aq-group .aq-c{ padding:20px 16px 16px; }
   .aq-group .ha-card{ padding:16px 18px 8px; }
 }
+
+/* State Cards: the title is where the reader types the state (Alexis) */
+.page-runhead .sc-titlefield{ min-width:6em; max-width:100%; display:inline-block; padding:0 10px 4px; outline:none;
+  border-bottom:1px dashed rgba(var(--accent-rgb) / 35%); cursor:text; }
+.page-runhead .sc-titlefield:focus{ border-bottom-style:solid; border-bottom-color:var(--accent-part); }
+.page-runhead .sc-titlefield:empty::before{ content:attr(data-placeholder); color:var(--ink-faint); opacity:0.8; }
 </style>
 </head>
 <body data-view="home" id="appBody">
