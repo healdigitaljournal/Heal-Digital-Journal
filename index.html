@@ -3109,6 +3109,10 @@ body.fs-filled .book-page{ max-width:none; width:100%; }
   font-size:clamp(27px,4.4vw,34px); line-height:1.12; letter-spacing:0.01em;
   margin:6px 0 0; color:var(--accent-part);
 }
+.home-tag{
+  text-align:center; font-family:'Karla',sans-serif; font-style:italic;
+  font-size:18px; color:var(--accent-part); margin:8px 0 2px; opacity:0.9;
+}
 .home-sub{
   text-align:center;
   font-size:12.5px;
@@ -4149,8 +4153,8 @@ html[data-theme="dark"] .scp-box{ background:rgba(var(--accent-rgb) / 10%); }
       </div>
     </div>
     <div class="home-masthead">
-      <h1>The whole journey, at a glance</h1>
-      <p class="home-sub">Tap a skill to jump straight to the page where it's taught — or tap a module title to start it from the beginning.</p>
+      <h1>Welcome, your healing journey starts here.</h1>
+      <p class="home-tag">Move at the speed of your body.</p>
       <p class="home-credit">Created by Somia International, digital edition by Alexis Rogulski</p>
     </div>
     <button class="how-to" id="showIntro" type="button">
@@ -4594,6 +4598,7 @@ const CLOUD = {
     document.body.appendChild(s);
     markActive();
     if(isAdmin || isReviewer) startNotes();
+    if(isReviewer && !isAdmin){ if(!ls.get(RN_INTRO_OFF())) stepRnIntro(); else maybeAskState(); }
     startUsage();
   }
 
@@ -4714,6 +4719,12 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   box-shadow:0 4px 14px rgba(34,29,20,0.22); cursor:pointer; }
 .rn-fab:hover{ background:#5d7f63; }
 .rn-fab[hidden]{ display:none; }
+.rn-intro{ margin:4px 0 14px; padding:0; list-style:none; }
+.rn-intro li{ position:relative; padding-left:18px; margin:0 0 10px; line-height:1.55; font-size:15px; }
+.rn-intro li::before{ content:''; position:absolute; left:3px; top:0.62em; width:6px; height:6px; border-radius:50%; background:#6B8F71; }
+.st-box{ min-height:64px; }
+.st-anon{ margin-top:-2px; }
+.rn-intro-off{ display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0 2px; cursor:pointer; }
 .rn-fab .rn-count{ min-width:20px; padding:1px 6px; border-radius:999px; background:#fff; color:#56775c; font-size:12px; font-weight:700; text-align:center; }
 .rn-fab .rn-count:empty{ display:none; }
 .rn-where{ font-size:13px; color:#6b6356; margin:0 0 10px; }
@@ -5203,6 +5214,82 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       });
     });
   }
+  // A welcome for reviewers explaining notes (wording approved by Alexis). It
+  // opens every time the journal opens until they tick "Don't show this again"
+  // (kept per device), and "How notes work" in the Notes window reopens it.
+  const RN_INTRO_OFF = () => 'somia-rn-intro-off:' + (session && session.user.email || '');
+  function stepRnIntro(back){
+    step({
+      title: 'Welcome, reviewer',
+      html: `<p class="confirm-text">You've been invited to leave notes on the HEAL Discovery Journal while it's being finished.</p>
+             <ul class="rn-intro">
+               <li><strong>To leave a note:</strong> open any page in the journal and tap the green <strong>Notes</strong> button in the bottom-left corner. Your note is attached to that page.</li>
+               <li><strong>Who sees your notes:</strong> only you and the journal's admin. Other reviewers can't see them.</li>
+               <li><strong>Looking back:</strong> in the Notes window, tap <strong>See all my notes</strong> to find everything you've written. You can mark a note <strong>Done</strong> or delete it.</li>
+               <li><strong>Your own answers:</strong> you can use the journal just like a reader. Anything you write in the journal itself is private and encrypted, and only you can read it.</li>
+             </ul>
+             ${back ? '' : `<label class="rn-intro-off"><input type="checkbox" id="rnIntroOff"> Don't show this again</label>`}`,
+      primary: back ? 'Back to notes' : 'Got it',
+      onPrimary: async () => {
+        if(back) return back();
+        const off = card.querySelector('#rnIntroOff');
+        if(off && off.checked) ls.set(RN_INTRO_OFF(), '1');
+        overlay.hidden = true;
+        maybeAskState();
+      },
+    });
+  }
+  // Reviewers are asked, each time the journal opens, to share a state they
+  // like to shift into, as an example for newcomers. It is saved as a review
+  // note (page_key STATE-EXAMPLE), so only the admin sees it, with the
+  // reviewer's name; Alexis chooses which go on the State Cards intro page,
+  // without names. The ask stops once they have shared one (on any device) or
+  // ticked "Don't ask me again" (this device).
+  const STATE_KEY = 'STATE-EXAMPLE';
+  const STATE_OFF = () => 'somia-state-ask-off:' + (session && session.user.email || '');
+  const STATE_FIELDS = [
+    ['stState',    'The state you shift into', 'e.g. Safe and steady'],
+    ['stLanguage', 'Language', 'What you say to yourself in this state'],
+    ['stBreath',   'Breath', 'How you breathe'],
+    ['stPosture',  'Posture', 'How you hold your body'],
+    ['stMood',     'Mood', 'How it feels'],
+    ['stVisual',   'The visual that takes you there', 'Where you go in your mind to feel it', 1],
+  ];
+  async function maybeAskState(){
+    if(!isReviewer || isAdmin || ls.get(STATE_OFF())) return;
+    try { await loadNotes(); } catch(_){}
+    if(notes.some(n => n.page_key === STATE_KEY && n.author_email === session.user.email)) return;
+    if(!overlay.hidden) return;                 // something else is open
+    stepShareState();
+  }
+  function stepShareState(){
+    step({
+      title: 'Share a favorite state', wide: true,
+      html: `<p class="confirm-text">Is there a state you love shifting into? Share it here to help newcomers see what a shift can look like.</p>
+             <p class="confirm-text confirm-tip st-anon">It will be added to the journal anonymously. Your name is never shown.</p>
+             ${STATE_FIELDS.map(([id, lab, ph, big]) => `<label for="${id}">${lab}</label>` +
+               (big ? `<textarea id="${id}" class="st-box" maxlength="800" placeholder="${ph}"></textarea>`
+                    : `<input type="text" id="${id}" maxlength="300" placeholder="${ph}">`)).join('')}
+             <label class="rn-intro-off"><input type="checkbox" id="stOff"> Don't ask me again</label>`,
+      primary: 'Share', working: 'Sharing…', secondary: 'Maybe later',
+      isReady: () => val('stState').trim().length > 0,
+      onSecondary: () => {
+        const off = card.querySelector('#stOff');
+        if(off && off.checked) ls.set(STATE_OFF(), '1');
+        overlay.hidden = true;
+      },
+      onPrimary: async () => {
+        const body = STATE_FIELDS.map(([id, lab]) => [lab, val(id).trim()]).filter(x => x[1])
+          .map(([lab, v]) => lab + ': ' + v).join('\n');
+        await api('/rest/v1/review_notes', { method: 'POST', prefer: 'return=minimal',
+          body: { page_key: STATE_KEY, page_label: 'Shared state example (to add to State Cards, without a name)', body } });
+        ls.set(STATE_OFF(), '1');
+        await loadNotes();
+        step({ title: 'Thank you', html: '<p class="confirm-text">Your state has been shared. It will be added to the journal anonymously.</p>',
+               primary: 'Close', onPrimary: async () => { overlay.hidden = true; } });
+      },
+    });
+  }
   async function stepNotes(place){
     const back = () => stepNotes(place);
     const mine = notes.filter(n => onPage(n, place));
@@ -5213,7 +5300,8 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
              ${mine.length ? `<ul class="rn-list">${mine.map(noteHTML).join('')}</ul>` : '<p class="rn-empty">No notes on this page yet.</p>'}
              <label for="rnBody">Add a note</label>
              <textarea id="rnBody" maxlength="5000" placeholder="What should change on this page?"></textarea>
-             <button type="button" class="cc-alt" id="rnAll">${isAdmin ? 'See all notes' : 'See all my notes'}</button>`,
+             <button type="button" class="cc-alt" id="rnAll">${isAdmin ? 'See all notes' : 'See all my notes'}</button>
+             ${isAdmin ? '' : '<button type="button" class="cc-alt" id="rnHow">How notes work</button>'}`,
       primary: 'Save note', working: 'Saving…', secondary: 'Close',
       isReady: () => val('rnBody').trim().length > 0,
       onPrimary: async () => {
@@ -5224,6 +5312,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       after: () => {
         card.querySelector('.rn-where').textContent = place.label;
         card.querySelector('#rnAll').onclick = () => stepAllNotes();
+        const how = card.querySelector('#rnHow'); if(how) how.onclick = () => stepRnIntro(back);
         wireNoteActs(back);
         const t = card.querySelector('#rnBody'); if(t) setTimeout(() => t.focus(), 40);
       },
@@ -5247,7 +5336,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       html: `<p class="rd-count" style="margin-top:0">${open} open ${open === 1 ? 'note' : 'notes'}, ${notes.length - open} done</p>
              <label class="rn-filter"><input type="checkbox" id="rnShowDone"${showDone ? ' checked' : ''}> Show done notes</label>
              <div class="rn-all">${groups.size ? [...groups.values()].map(g => `<div class="rn-group">
-               <div class="rn-ghead"><span class="rn-glabel">${esc(g[0].page_label)}</span><button type="button" class="rn-go" data-id="${esc(g[0].id)}">Go to page</button></div>
+               <div class="rn-ghead"><span class="rn-glabel">${esc(g[0].page_label)}</span>${g[0].page_key === STATE_KEY ? '' : `<button type="button" class="rn-go" data-id="${esc(g[0].id)}">Go to page</button>`}</div>
                <ul class="rn-list">${g.map(noteHTML).join('')}</ul></div>`).join('')
                : `<p class="rn-empty">${notes.length ? 'No open notes.' : 'No notes yet. Open any page and use the Notes button to add one.'}</p>`}</div>`,
       secondary: 'Close',
