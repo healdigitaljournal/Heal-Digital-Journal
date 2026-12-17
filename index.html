@@ -3934,6 +3934,17 @@ html[data-theme="dark"] .dp-sw{ border-color:rgba(255,255,255,0.25); }
 @media (max-width:699px){ .intro-row{ grid-template-columns:minmax(0,1fr); gap:12px; } }
 /* Your account and Erase sit at the bottom of the home page (Alexis, Dec 2026) */
 .home-page > .save-bar{ order:99; margin-top:10px; }
+/* Your bookmarks sit beside Your account (Alexis, Dec 2026) */
+.home-page > .save-bar{ justify-self:stretch; display:grid; grid-template-columns:minmax(0,1fr); column-gap:18px; align-items:start; }
+.home-page > .save-bar > *{ grid-column:1 / -1; }
+.home-page > .save-bar > .marks{ margin:0 0 14px; background:var(--paper); }
+@media (min-width:700px){
+  .home-page > .save-bar{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .home-page > .save-bar > .cloud-box{ grid-column:1; }
+  .home-page > .save-bar > .marks{ grid-column:2; }
+  .home-page > .save-bar > .nj-row, .home-page > .save-bar > .erase-btn{ justify-self:start; }
+}
+@media (min-width:1280px){ .home-page > .save-bar{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
 @media (max-width:699px){ .home-page{ padding:0 10px; } }
 @media (min-width:700px){
   .home-wrap{ max-width:1500px; padding-left:28px; padding-right:28px; box-sizing:border-box; }
