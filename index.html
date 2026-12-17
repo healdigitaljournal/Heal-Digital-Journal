@@ -3869,6 +3869,7 @@ html[data-theme="dark"] .cloud-link.warn{ color:#e0a790; }
 html[data-theme="dark"] .cloud-card label, html[data-theme="dark"] .rn-filter, html[data-theme="dark"] .rn-glabel,
 html[data-theme="dark"] .rv-sum{ color:var(--ink-body); }
 html[data-theme="dark"] .cloud-card input[type=email], html[data-theme="dark"] .cloud-card input[type=password],
+html[data-theme="dark"] .rn-welcome-fb{ background:rgba(107,143,113,0.18); color:var(--ink); }
 html[data-theme="dark"] .cloud-card input[type=text], html[data-theme="dark"] .cloud-card input[type=search], html[data-theme="dark"] .cloud-card textarea{ background:var(--paper-shadow); color:var(--ink); border-color:var(--line); }
 html[data-theme="dark"] .cloud-card .cc-wait, html[data-theme="dark"] .rd-count, html[data-theme="dark"] .rn-where,
 html[data-theme="dark"] .rn-meta, html[data-theme="dark"] .rn-empty, html[data-theme="dark"] .rd-list .rd-name,
@@ -4742,7 +4743,8 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .rn-intro li{ position:relative; padding-left:18px; margin:0 0 10px; line-height:1.55; font-size:15px; }
 .rn-intro li::before{ content:''; position:absolute; left:3px; top:0.62em; width:6px; height:6px; border-radius:50%; background:#6B8F71; }
 .st-box{ min-height:64px; }
-.st-anon{ margin-top:-2px; }
+.st-anon{ margin-top:-2px; font-weight:700; }
+.rn-welcome-fb{ margin:2px 0 14px; padding:10px 14px; border-left:4px solid #6B8F71; border-radius:6px; background:#eef3ec; font-size:15px; line-height:1.55; color:#2f4733; }
 .rn-intro-off{ display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0 2px; cursor:pointer; }
 .rn-fab .rn-count{ min-width:20px; padding:1px 6px; border-radius:999px; background:#fff; color:#56775c; font-size:12px; font-weight:700; text-align:center; }
 .rn-fab .rn-count:empty{ display:none; }
@@ -5301,6 +5303,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     step({
       title: 'Welcome, reviewer',
       html: `<p class="confirm-text">You've been invited to leave notes on the HEAL Discovery Journal while it's being finished.</p>
+             <p class="rn-welcome-fb">Nothing is off limits. If something feels unclear, missing or could be better, anywhere in the journal, please tell us. Every note will be read and considered.</p>
              <ul class="rn-intro">
                <li><strong>To leave a note:</strong> open any page in the journal and tap the green <strong>Notes</strong> button in the bottom-left corner. Your note is attached to that page.</li>
                <li><strong>Who sees your notes:</strong> only you and the journal's admin. Other reviewers can't see them.</li>
