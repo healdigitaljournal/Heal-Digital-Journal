@@ -4054,6 +4054,16 @@ html[data-theme="dark"] .scp-box{ background:rgba(var(--accent-rgb) / 10%); }
 .sc-note .sc-text{ margin:0.6em 0 0; line-height:1.7; color:var(--ink-body); }
 .sc-cite{ display:block; margin-top:0.5em; font-size:13px; color:var(--ink-soft, #8a8277); font-style:normal; }
 @media (max-width:600px){ .sc-note{ padding:16px 18px; } }
+
+/* HEAL DNA pages 1a-6a: the Anchor Question and How To Apply as one shaded card (Alexis, option A) */
+.aq-group{ margin:2em 0; background:rgba(var(--accent-rgb) / 7%); border-radius:16px; padding:6px 0 4px; }
+.aq-group .aq-c{ margin:0; border:none; padding:24px 24px 18px; }
+.aq-group .ha-card{ margin:0; background:none; border-radius:0; padding:18px 30px 12px; position:relative; }
+.aq-group .ha-card::before{ content:''; position:absolute; top:0; left:50%; width:80px; margin-left:-40px; border-top:1px solid rgba(var(--accent-rgb) / 35%); }
+@media (max-width:600px){
+  .aq-group .aq-c{ padding:20px 16px 16px; }
+  .aq-group .ha-card{ padding:16px 18px 8px; }
+}
 </style>
 </head>
 <body data-view="home" id="appBody">
