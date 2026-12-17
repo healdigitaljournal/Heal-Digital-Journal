@@ -4745,6 +4745,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .st-box{ min-height:64px; }
 .st-anon{ margin-top:-2px; font-weight:700; }
 .rn-welcome-fb{ margin:2px 0 14px; padding:10px 14px; border-left:4px solid #6B8F71; border-radius:6px; background:#eef3ec; font-size:15px; line-height:1.55; color:#2f4733; }
+.cloud-box p.cb-usage{ margin:14px 0 6px; }
 .rn-intro-off{ display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0 2px; cursor:pointer; }
 .rn-fab .rn-count{ min-width:20px; padding:1px 6px; border-radius:999px; background:#fff; color:#56775c; font-size:12px; font-weight:700; text-align:center; }
 .rn-fab .rn-count:empty{ display:none; }
@@ -5441,17 +5442,36 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   // and kept in the reader's encrypted journal ('usage'). "Not now" asks again 5 hours later.
   // Reviews go to the reader_reviews table, which only admins can read.
   const REVIEW_EVERY = 300;                       // minutes of use between asks
-  const usage = () => { const u = jmem(WHOLE.usage, {}); return { m: +u.m || 0, ask: +u.ask || REVIEW_EVERY, done: !!u.done }; };
+  const usage = () => { const u = jmem(WHOLE.usage, {}); return { m: +u.m || 0, ask: +u.ask || REVIEW_EVERY, done: !!u.done, rep: +u.rep || 0 }; };
   const setUsage = (u, sync) => { mem.set(WHOLE.usage, JSON.stringify(u)); sync ? window.cloudTouch('usage') : scheduleCache(); };
   let usageTicks = 0;
   function startUsage(){
     setInterval(() => {
       if(!dek || document.visibilityState !== 'visible' || Date.now() - lastActive > 120000) return;
       const u = usage(); u.m += 1;
-      setUsage(u, ++usageTicks % 5 === 0);
+      const sync = ++usageTicks % 5 === 0;
+      setUsage(u, sync);
+      if(sync) reportUsage();
       maybeAskReview();
     }, 60000);
     setTimeout(maybeAskReview, 4000);
+    setTimeout(reportUsage, 6000);
+  }
+  // The totals (supabase-setup-6.sql, Alexis): minutes not yet added ('rep'
+  // marks how many were) go to a shared counter, one for readers and
+  // reviewers and one for admins, which keeps nothing about who added them. Minutes used before this existed are added
+  // the first time. If it fails (offline), they are added next time.
+  let reporting = false;
+  async function reportUsage(){
+    if(reporting || !dek) return;
+    const u = usage(), d = u.m - u.rep;
+    if(d < 1) return;
+    reporting = true;
+    try {
+      await api('/rest/v1/rpc/add_usage', { method: 'POST', body: { m: Math.min(d, 100000) } });
+      const v = usage(); v.rep = u.rep + Math.min(d, 100000); setUsage(v, true);
+    } catch(_){}
+    reporting = false;
   }
   function maybeAskReview(){
     const u = usage();
@@ -5558,6 +5578,16 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     n.innerHTML = '<span class="cb-dot ' + cls + '"></span><span></span>';
     n.lastChild.textContent = txt;
   }
+  async function paintUsageTotal(){
+    const n = document.getElementById('cloudUsage'); if(!n) return;
+    try {
+      const t = await api('/rest/v1/rpc/usage_totals', { method: 'POST', body: {} }) || {};
+      const hrs = m => { const h = (Number(m) || 0) / 60, v = h < 10 ? Math.round(h * 10) / 10 : Math.round(h);
+                         return `${v.toLocaleString()} ${v === 1 ? 'hour' : 'hours'}`; };
+      n.innerHTML = `Journal used in total<br>Readers and reviewers: <strong>${hrs(t.readers)}</strong><br>Admins: <strong>${hrs(t.admins)}</strong>`;
+      n.hidden = false;
+    } catch(_){ n.hidden = true; }
+  }
   window.cloudPaintPanel = function(){
     const bar = document.querySelector('.save-bar'); if(!bar || !session) return;
     let box = bar.querySelector('.cloud-box');
@@ -5569,6 +5599,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReaders">Manage readers</button>' : ''}
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReviewers">Manage reviewers</button>' : ''}
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReviews">Reader reviews</button>' : ''}
+      ${isAdmin ? '<p class="cb-usage" id="cloudUsage" hidden></p>' : ''}
       <div class="cloud-links">
         ${isAdmin ? '' : '<button type="button" class="cloud-link" id="cloudReview">Leave a review</button>'}
         <button type="button" class="cloud-link" id="cloudLock">Lock now</button>
@@ -5584,6 +5615,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     if(isAdmin) box.querySelector('#cloudReaders').onclick = () => stepReaders();
     if(isAdmin) box.querySelector('#cloudReviewers').onclick = () => stepReviewers();
     if(isAdmin) box.querySelector('#cloudReviews').onclick = () => stepReviews();
+    if(isAdmin) paintUsageTotal();
     if(!isAdmin) box.querySelector('#cloudReview').onclick = () => stepReview(false);
     if(isAdmin || isReviewer) box.querySelector('#cloudNotes').onclick = () => stepAllNotes();
     paintStatus();
