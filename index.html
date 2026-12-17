@@ -4003,6 +4003,38 @@ html[data-theme="dark"] .contents-tab{ background:var(--paper); color:var(--ink-
 .sc-from .sc-in.sc-state{ color:#A98A6E; }
 .sc-to .sc-in.sc-state{ color:var(--accent-part); }
 html[data-theme="dark"] .scp-box{ background:rgba(var(--accent-rgb) / 10%); }
+
+/* pp.65-66: For / When as tag labels (option C, Alexis) */
+.fw-line{ display:flex; align-items:baseline; gap:10px; margin:0.45em 0; font-family:'Karla',sans-serif; font-size:16.5px; line-height:1.6; color:var(--ink-body); }
+.fw-tag{ flex:none; font-family:'Nunito Sans',sans-serif; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--accent-part); background:color-mix(in srgb, var(--accent-part) 16%, transparent); border-radius:999px; padding:2px 10px; position:relative; top:-1px; }
+
+/* p.73: centred belief list (Alexis). Each belief hugs its own circle; no dot. */
+#pageBody .r-belieflist.belief-centred li{ text-align:center; }
+#pageBody .r-belieflist.belief-centred .cl-word{ display:inline-block; width:auto !important; max-width:100%; text-align:center !important; padding:2px 12px !important; }
+#pageBody .r-belieflist.belief-centred .cl-word::before{ display:none; }
+
+/* p.202: extra prep sheets (Alexis) */
+#pageBody .ps-extra{ margin-top:30px; padding-top:18px; border-top:1px dashed rgba(var(--accent-rgb) / 35%); }
+#pageBody .ps-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+#pageBody .ps-label{ font-family:'Nunito Sans',sans-serif; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent-part); }
+#pageBody .ps-del{ width:28px; height:28px; border-radius:50%; border:1px solid rgba(var(--accent-rgb) / 30%);
+  background:none; color:var(--ink-soft); font-size:17px; line-height:1; cursor:pointer; }
+#pageBody .ps-del:hover{ color:var(--accent-part); }
+#pageBody .ps-add{ margin:22px 0 4px; }
+#pageBody .ps-block{ margin-top:14px; }
+#pageBody .ps-block .lbpm-row{ margin-bottom:0.6em; }
+@media (max-width:600px){
+  #pageBody .ps-block .lbpm-row{ flex-wrap:wrap; }
+  #pageBody .ps-block .blank-rule{ flex:1 1 100%; }
+}
+
+/* HEAL DNA pages 1b-6b: the mantra as a centred quote (Alexis, option A) */
+.dna-mantra{ text-align:center; margin:0.4em 0 1.2em; }
+.dna-mantra .r-label{ margin:0.6em auto 0; }
+.dna-mantra .r-quote{ margin:0.9em auto 0.4em; font-size:20px; }
+@media (max-width:600px){ .dna-mantra .r-quote{ font-size:18px; } }
+.dna-head .nsm-name em{ font-style:italic; font-size:0.8em; opacity:0.75; }
 </style>
 </head>
 <body data-view="home" id="appBody">
