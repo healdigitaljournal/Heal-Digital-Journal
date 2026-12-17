@@ -4035,6 +4035,25 @@ html[data-theme="dark"] .scp-box{ background:rgba(var(--accent-rgb) / 10%); }
 .dna-mantra .r-quote{ margin:0.9em auto 0.4em; font-size:20px; }
 @media (max-width:600px){ .dna-mantra .r-quote{ font-size:18px; } }
 .dna-head .nsm-name em{ font-style:italic; font-size:0.8em; opacity:0.75; }
+
+/* HEAL DNA pages 1a-6a: Anchor Question (option C) and How To Apply card (option B) (Alexis) */
+.aq-label{ font-family:'Nunito Sans',sans-serif; font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase; font-weight:700; color:var(--accent-part); }
+.aq-c{ text-align:center; margin:2em auto; padding:22px 10px; border-top:1px solid rgba(var(--accent-rgb) / 30%); border-bottom:1px solid rgba(var(--accent-rgb) / 30%); }
+.aq-c .aq-q{ font-family:'Delius',cursive; font-size:24px; line-height:1.35; margin:0.55em auto 0; max-width:30ch; color:var(--ink-body); }
+.ha-card{ background:rgba(var(--accent-rgb) / 7%); border-radius:14px; padding:20px 26px 10px; margin:0 0 1.6em; }
+.ha-card .aq-label{ margin-bottom:0.9em; }
+.ha-item{ position:relative; padding-left:26px; margin:0 0 12px; line-height:1.7; color:var(--ink-body); }
+.ha-item::before{ content:'\2192'; position:absolute; left:0; top:0; color:var(--accent-part); font-weight:700; }
+@media (max-width:600px){
+  .aq-c .aq-q{ font-size:21px; }
+  .ha-card{ padding:16px 18px 6px; }
+}
+
+/* HEAL DNA pages 1a-6a: the Science fact as an outlined note (Alexis, option A) */
+.sc-note{ margin:2em 0; border:1px solid rgba(var(--accent-rgb) / 28%); border-radius:14px; padding:18px 24px; }
+.sc-note .sc-text{ margin:0.6em 0 0; line-height:1.7; color:var(--ink-body); }
+.sc-cite{ display:block; margin-top:0.5em; font-size:13px; color:var(--ink-soft, #8a8277); font-style:normal; }
+@media (max-width:600px){ .sc-note{ padding:16px 18px; } }
 </style>
 </head>
 <body data-view="home" id="appBody">
