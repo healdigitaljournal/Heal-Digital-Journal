@@ -4598,6 +4598,8 @@ const CLOUD = {
     const src = await loadApp();
     isAdmin = !!(await rpc('is_admin').catch(() => false));
     isReviewer = !!(await rpc('is_reviewer').catch(() => false));
+    // one more opening for the total (supabase-setup-7.sql): a count only, nothing about who; admins are not counted
+    if(!isAdmin) api('/rest/v1/rpc/add_login', { method: 'POST', body: {} }).catch(() => {});
     if(LEGACY.some(k => ls.get(k) != null)) await askLegacy();
     launch(src);
   }
@@ -5584,7 +5586,9 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       const t = await api('/rest/v1/rpc/usage_totals', { method: 'POST', body: {} }) || {};
       const hrs = m => { const h = (Number(m) || 0) / 60, v = h < 10 ? Math.round(h * 10) / 10 : Math.round(h);
                          return `${v.toLocaleString()} ${v === 1 ? 'hour' : 'hours'}`; };
-      n.innerHTML = `Journal used in total<br>Readers and reviewers: <strong>${hrs(t.readers)}</strong><br>Admins: <strong>${hrs(t.admins)}</strong>`;
+      const times = c => { const v = Number(c) || 0; return `${v.toLocaleString()} ${v === 1 ? 'time' : 'times'}`; };
+      n.innerHTML = `Journal used in total<br>Readers and reviewers: <strong>${hrs(t.readers)}</strong><br>Admins: <strong>${hrs(t.admins)}</strong>`
+        + (t.reader_logins == null ? '' : `<br><br>Journal opened in total<br>Readers and reviewers: <strong>${times(t.reader_logins)}</strong>`);
       n.hidden = false;
     } catch(_){ n.hidden = true; }
   }
