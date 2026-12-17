@@ -3938,6 +3938,19 @@ html[data-theme="dark"] .dp-sw{ border-color:rgba(255,255,255,0.25); }
 .home-page > .save-bar{ justify-self:stretch; display:grid; grid-template-columns:minmax(0,1fr); column-gap:18px; align-items:start; }
 .home-page > .save-bar > *{ grid-column:1 / -1; }
 .home-page > .save-bar > .marks{ margin:0 0 14px; background:var(--paper); }
+/* bigger, easier to spot (Alexis, Dec 2026): a heading like Your account, larger chips */
+.home-page > .save-bar > .marks{ padding:14px 18px 18px; border:1px solid rgba(var(--accent-rgb) / 30%); border-left:4px solid #c08552;
+  border-radius:6px; box-shadow:0 2px 12px rgba(34,29,20,0.06); }
+.home-page > .save-bar > .marks .marks-cap{ display:flex; align-items:center; gap:7px; font-family:inherit; font-size:12px; letter-spacing:0.1em;
+  color:#a36a3c; margin-bottom:12px; }
+.home-page > .save-bar > .marks .marks-cap::before{ content:''; width:11px; height:15px; background:currentColor;
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.home-page > .save-bar > .marks .marks-list{ gap:10px; }
+.home-page > .save-bar > .marks .mark-chip{ padding:9px 18px; gap:9px; background:rgba(192,133,82,0.10); border-color:rgba(192,133,82,0.35); }
+.home-page > .save-bar > .marks .mark-chip:hover{ background:rgba(192,133,82,0.18); }
+.home-page > .save-bar > .marks .mc-pg{ font-size:14px; color:#a36a3c; }
+.home-page > .save-bar > .marks .mc-where{ font-size:16px; }
+html[data-theme="dark"] .home-page > .save-bar > .marks .marks-cap, html[data-theme="dark"] .home-page > .save-bar > .marks .mc-pg{ color:#e0a676; }
 @media (min-width:700px){
   .home-page > .save-bar{ grid-template-columns:repeat(2, minmax(0,1fr)); }
   .home-page > .save-bar > .cloud-box{ grid-column:1; }
