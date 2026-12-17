@@ -3869,7 +3869,7 @@ html[data-theme="dark"] .cloud-link.warn{ color:#e0a790; }
 html[data-theme="dark"] .cloud-card label, html[data-theme="dark"] .rn-filter, html[data-theme="dark"] .rn-glabel,
 html[data-theme="dark"] .rv-sum{ color:var(--ink-body); }
 html[data-theme="dark"] .cloud-card input[type=email], html[data-theme="dark"] .cloud-card input[type=password],
-html[data-theme="dark"] .cloud-card input[type=text], html[data-theme="dark"] .cloud-card textarea{ background:var(--paper-shadow); color:var(--ink); border-color:var(--line); }
+html[data-theme="dark"] .cloud-card input[type=text], html[data-theme="dark"] .cloud-card input[type=search], html[data-theme="dark"] .cloud-card textarea{ background:var(--paper-shadow); color:var(--ink); border-color:var(--line); }
 html[data-theme="dark"] .cloud-card .cc-wait, html[data-theme="dark"] .rd-count, html[data-theme="dark"] .rn-where,
 html[data-theme="dark"] .rn-meta, html[data-theme="dark"] .rn-empty, html[data-theme="dark"] .rd-list .rd-name,
 html[data-theme="dark"] .rv-starlabel{ color:var(--ink-soft); }
@@ -4704,7 +4704,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .cloud-link.warn{ color:#8f5a47; }
 .cloud-card .confirm-title{ color:#56775c; }
 .cloud-card label{ display:block; font-size:13px; font-weight:600; color:#4a463d; margin:12px 0 4px; }
-.cloud-card input[type=email], .cloud-card input[type=password], .cloud-card input[type=text], .cloud-card textarea{
+.cloud-card input[type=email], .cloud-card input[type=password], .cloud-card input[type=text], .cloud-card input[type=search], .cloud-card textarea{
   width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cfc6b4; border-radius:8px;
   font-family:inherit; font-size:16px; background:#fff; color:#221D14; }
 .cloud-card textarea{ min-height:84px; resize:vertical; }
@@ -4722,8 +4722,14 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .rd-list{ list-style:none; margin:12px 0 0; padding:0; max-height:min(40vh, 320px); overflow:auto; border:1px solid #e4ddd0; border-radius:8px; }
 .rd-list li{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-top:1px solid #eee7da; font-size:14.5px; }
 .rd-list li:first-child{ border-top:none; }
+.rd-list li[hidden]{ display:none; }
+.rd-list li.rd-none{ color:#8a8170; font-style:italic; }
+.cloud-card input.rd-find{ margin-top:16px; padding-left:36px; }
+.cloud-card input.rd-find, html[data-theme="dark"] .cloud-card input.rd-find.rd-find{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8170' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l4 4'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:12px center; }
 .rd-list .rd-mail{ flex:1; word-break:break-all; }
 .rd-list .rd-you{ font-size:12px; color:#8a8170; }
+.rd-list .rd-ed{ background:none; border:1px solid #cfd8cb; color:#56775c; border-radius:999px; font-family:inherit; font-size:13px; padding:4px 10px; cursor:pointer; }
 .rd-list .rd-x{ background:none; border:1px solid #d9c3b8; color:#8f5a47; border-radius:999px; font-family:inherit; font-size:13px; padding:4px 10px; cursor:pointer; }
 .rd-count{ font-size:13px; color:#6b6356; margin-top:8px; }
 .cloud-card.wide{ width:min(520px, 100%); }
@@ -4808,7 +4814,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     };
     if(yes) yes.onclick = run;
     if(no) no.onclick = f.onSecondary || closeOverlay;
-    card.querySelectorAll('input:not([type=checkbox])').forEach(i => i.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); run(); } }));
+    card.querySelectorAll('input:not([type=checkbox]):not([data-noenter])').forEach(i => i.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); run(); } }));
     card.oninput = card.onchange = null;
     if(f.isReady && yes){ const upd = () => { yes.disabled = !f.isReady(); }; card.oninput = card.onchange = upd; upd(); }
     const first = card.querySelector('input:not([type=hidden]):not([hidden]), textarea');
@@ -5054,6 +5060,29 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   }
 
   // ---- approved readers (admins only)
+  // Search box over the readers and reviewers lists (Alexis: the lists will be
+  // hundreds long). Filters as you type, by email or reviewer name; the text
+  // is kept when the list reloads after an add, edit or remove.
+  const listQuery = { readers: '', reviewers: '' };
+  const findBox = (which, noun) => `<input type="search" class="rd-find" id="rdFind" data-noenter autocapitalize="off" spellcheck="false"
+      placeholder="Search ${noun}" aria-label="Search ${noun}" value="${esc(listQuery[which])}">`;
+  function wireFind(which, listId, countEl, total, one, many){
+    const box = card.querySelector('#rdFind'), list = card.querySelector('#' + listId);
+    if(!box || !list) return;
+    const items = [...list.querySelectorAll('li[data-find]')];
+    let none = list.querySelector('.rd-none');
+    if(!none){ none = document.createElement('li'); none.className = 'rd-none'; none.textContent = 'No matches.'; list.appendChild(none); }
+    const run = () => {
+      const q = box.value.trim().toLowerCase(); listQuery[which] = box.value;
+      let shown = 0;
+      items.forEach(li => { const hit = !q || li.dataset.find.includes(q); li.hidden = !hit; if(hit) shown++; });
+      none.hidden = !(q && !shown && items.length);
+      countEl.textContent = q ? `Showing ${shown} of ${total} ${total === 1 ? one : many}` : `${total} ${total === 1 ? one : many}`;
+    };
+    box.addEventListener('input', run);
+    box.addEventListener('keydown', e => { if(e.key === 'Enter') e.preventDefault(); if(e.key === 'Escape' && box.value){ e.preventDefault(); e.stopPropagation(); box.value = ''; run(); } });
+    run();
+  }
   const splitEmails = t => [...new Set(String(t).toLowerCase().split(/[\s,;]+/).map(s => s.trim().replace(/^<|>$/g, '')).filter(Boolean))];
   async function stepReaders(note){
     waitStep('Approved readers', 'Loading the list…');
@@ -5068,8 +5097,9 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
              <textarea id="rdAdd" placeholder="one@example.com, two@example.com" autocapitalize="off" spellcheck="false"></textarea>
              <p class="confirm-text confirm-tip" style="margin-top:6px">You can paste several at once, separated by commas, spaces or new lines.</p>
              ${note ? `<p class="confirm-text" style="color:#56775c;margin-top:8px">${esc(note)}</p>` : ''}
-             <ul class="rd-list" id="rdList">${list.map(r => `<li><span class="rd-mail">${esc(r.email)}</span>${r.email === me ? '<span class="rd-you">you</span>' : `<button type="button" class="rd-x" data-mail="${esc(r.email)}">Remove</button>`}</li>`).join('') || '<li>No one yet.</li>'}</ul>
-             <p class="rd-count">${list.length} ${list.length === 1 ? 'reader' : 'readers'}</p>`,
+             ${findBox('readers', 'readers')}
+             <ul class="rd-list" id="rdList">${list.map(r => `<li data-find="${esc(r.email)}"><span class="rd-mail">${esc(r.email)}</span>${r.email === me ? '<span class="rd-you">you</span>' : `<button type="button" class="rd-ed" data-mail="${esc(r.email)}">Edit</button><button type="button" class="rd-x" data-mail="${esc(r.email)}">Remove</button>`}</li>`).join('') || '<li>No one yet.</li>'}</ul>
+             <p class="rd-count" id="rdCount">${list.length} ${list.length === 1 ? 'reader' : 'readers'}</p>`,
       primary: 'Add', working: 'Adding…', secondary: 'Close',
       isReady: () => splitEmails(val('rdAdd')).length > 0,
       onPrimary: async () => {
@@ -5094,6 +5124,39 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
             },
           });
         });
+        card.querySelectorAll('.rd-ed').forEach(b => b.onclick = () => stepEditEmail('readers', b.dataset.mail, null, stepReaders));
+        wireFind('readers', 'rdList', card.querySelector('#rdCount'), list.length, 'reader', 'readers');
+      },
+    });
+  }
+
+  // Fix a mistyped email on the readers or reviewers list (Alexis). The lists
+  // only allow add and remove, so a change adds the corrected entry and then
+  // removes the old one. Anyone who already signed up with the wrong address
+  // keeps that account; they create a new one with the right address.
+  function stepEditEmail(table, mail, name, back){
+    const isRv = table === 'reviewers';
+    step({
+      title: 'Edit this email',
+      html: `<p class="confirm-text">Correct the address if it was typed wrong.</p>
+             <label for="edMail">Email address</label>
+             <input type="email" id="edMail" autocapitalize="off" spellcheck="false" value="${esc(mail)}">
+             ${isRv ? `<label for="edName">Name shown on their notes</label>
+             <input type="text" id="edName" placeholder="First name" value="${esc(name || '')}">` : ''}`,
+      primary: 'Save', working: 'Saving…', secondary: 'Cancel',
+      onSecondary: () => back(),
+      isReady: () => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('edMail').trim()),
+      onPrimary: async () => {
+        const email = val('edMail').trim().toLowerCase();
+        const nm = isRv ? (val('edName').trim().slice(0, 60) || null) : undefined;
+        if(email === mail && (!isRv || nm === (name || null))) return back();
+        if(email === session.user.email) throw friendly('That is your own address. Choose a different one.');
+        const row = isRv ? { email, name: nm } : { email };
+        await api(`/rest/v1/${table}?on_conflict=email`, { method: 'POST',
+          prefer: (isRv ? 'resolution=merge-duplicates' : 'resolution=ignore-duplicates') + ',return=minimal', body: [row] });
+        if(email !== mail)
+          await api(`/rest/v1/${table}?email=eq.` + encodeURIComponent(mail), { method: 'DELETE', prefer: 'return=minimal' });
+        back(email === mail ? 'Saved.' : `Changed ${mail} to ${email}.`);
       },
     });
   }
@@ -5112,8 +5175,9 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
              <label for="rvName">Name shown on their notes</label>
              <input type="text" id="rvName" placeholder="First name">
              ${note ? `<p class="confirm-text" style="color:#56775c;margin-top:8px">${esc(note)}</p>` : ''}
-             <ul class="rd-list" id="rvList">${list.map(r => `<li><span class="rd-mail">${esc(r.email)}${r.name ? ` <span class="rd-name">· ${esc(r.name)}</span>` : ''}</span><button type="button" class="rd-x" data-mail="${esc(r.email)}">Remove</button></li>`).join('') || '<li>No reviewers yet.</li>'}</ul>
-             <p class="rd-count">${list.length} ${list.length === 1 ? 'reviewer' : 'reviewers'}</p>`,
+             ${findBox('reviewers', 'reviewers')}
+             <ul class="rd-list" id="rvList">${list.map(r => `<li data-find="${esc((r.email + ' ' + (r.name || '')).toLowerCase())}"><span class="rd-mail">${esc(r.email)}${r.name ? ` <span class="rd-name">· ${esc(r.name)}</span>` : ''}</span><button type="button" class="rd-ed" data-mail="${esc(r.email)}" data-name="${esc(r.name || '')}">Edit</button><button type="button" class="rd-x" data-mail="${esc(r.email)}">Remove</button></li>`).join('') || '<li>No reviewers yet.</li>'}</ul>
+             <p class="rd-count" id="rdCount">${list.length} ${list.length === 1 ? 'reviewer' : 'reviewers'}</p>`,
       primary: 'Add reviewer', working: 'Adding…', secondary: 'Close',
       isReady: () => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('rvMail').trim()),
       onPrimary: async () => {
@@ -5136,6 +5200,8 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
             },
           });
         });
+        card.querySelectorAll('.rd-ed').forEach(b => b.onclick = () => stepEditEmail('reviewers', b.dataset.mail, b.dataset.name, stepReviewers));
+        wireFind('reviewers', 'rvList', card.querySelector('#rdCount'), list.length, 'reviewer', 'reviewers');
       },
     });
   }
