@@ -4764,6 +4764,17 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .cloud-card input.rd-find, html[data-theme="dark"] .cloud-card input.rd-find.rd-find{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8170' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l4 4'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:12px center; }
 .rd-list .rd-mail{ flex:1; word-break:break-all; }
+.rd-list .rd-plan{ border-radius:999px; font-family:inherit; font-size:12px; font-weight:700; padding:3px 10px; cursor:pointer; border:1px solid; white-space:nowrap; }
+.rd-list .rd-plan.lifetime{ background:#F1F5F0; color:#4f7356; border-color:#9fb9a3; }
+.rd-list .rd-plan.monthly{ background:#FBF3EE; color:#9a5f36; border-color:#dfb89b; }
+.rd-list .rd-plan.unset{ background:#fff; color:#8a8170; border-color:#d9d2c3; border-style:dashed; font-weight:400; }
+.rd-planpick{ display:flex; align-items:center; gap:8px; margin:10px 0 0; font-size:14px; color:#4a463d; }
+.rd-plansum{ font-size:13px; color:#6b6356; margin:4px 0 0; }
+.rd-cancel{ display:block; margin:16px 0 0; background:#fff; border:1px solid #c9a07f; color:#8f5a47; border-radius:999px; padding:8px 18px; font-family:inherit; font-size:14px; cursor:pointer; }
+.rd-cancel:hover{ background:#FBF3EE; }
+.cloud-card textarea.rc-list{ min-height:140px; }
+.rc-names{ margin:4px 0 10px; padding:8px 12px 8px 30px; max-height:160px; overflow:auto; border:1px solid #e4ddd0; border-radius:8px; font-size:14px; }
+.rc-names.go{ border-color:#dfb89b; background:#FBF3EE; }
 .rd-list .rd-you{ font-size:12px; color:#8a8170; }
 .rd-list .rd-ed{ background:none; border:1px solid #cfd8cb; color:#56775c; border-radius:999px; font-family:inherit; font-size:13px; padding:4px 10px; cursor:pointer; }
 .rd-list .rd-x{ background:none; border:1px solid #d9c3b8; color:#8f5a47; border-radius:999px; font-family:inherit; font-size:13px; padding:4px 10px; cursor:pointer; }
@@ -5135,27 +5146,40 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   async function stepReaders(note){
     waitStep('Approved readers', 'Loading the list…');
     let list;
-    try { list = await api('/rest/v1/readers?select=email&order=email'); }
-    catch(e){ return step({ title: 'Approved readers', html: `<p class="confirm-text">${e.offline ? 'Could not connect. Check your internet connection.' : 'The list could not be loaded.'}</p>`, primary: 'Close', onPrimary: async () => { overlay.hidden = true; } }); }
+    try { list = await api('/rest/v1/readers?select=email,plan&order=email'); }
+    catch(e){
+      // before supabase-setup-10.sql there is no plan column
+      try { list = (await api('/rest/v1/readers?select=email&order=email')).map(r => ({ email: r.email, plan: undefined })); } catch(_){ list = null; }
+      if(!list) return step({ title: 'Approved readers', html: `<p class="confirm-text">${e.offline ? 'Could not connect. Check your internet connection.' : 'The list could not be loaded.'}</p>`, primary: 'Close', onPrimary: async () => { overlay.hidden = true; } });
+    }
     const me = session.user.email;
+    const plans = list.length && list[0].plan !== undefined;    // supabase-setup-10.sql has been run
+    const nLife = list.filter(r => r.plan === 'lifetime').length, nMonth = list.filter(r => r.plan === 'monthly').length;
+    const tag = r => !plans ? '' : `<button type="button" class="rd-plan ${r.plan || 'unset'}" data-mail="${esc(r.email)}" data-plan="${r.plan || ''}" title="Change to ${r.plan === 'lifetime' ? 'Monthly' : 'Lifetime'}">${PLAN_NAMES[r.plan || '']}</button>`;
     step({
       title: 'Approved readers', wide: true,
       html: `<p class="confirm-text">Only these email addresses can open the journal. Add someone here before they sign in for the first time.</p>
              <label for="rdAdd">Add email addresses</label>
              <textarea id="rdAdd" placeholder="one@example.com, two@example.com" autocapitalize="off" spellcheck="false"></textarea>
              <p class="confirm-text confirm-tip" style="margin-top:6px">You can paste several at once, separated by commas, spaces or new lines.</p>
+             ${plans ? `<p class="rd-planpick"><span>Access:</span>
+               <label class="sv-opt"><input type="radio" name="rdPlan" value="monthly" checked data-noenter><span>Monthly</span></label>
+               <label class="sv-opt"><input type="radio" name="rdPlan" value="lifetime" data-noenter><span>Lifetime</span></label></p>` : ''}
              ${note ? `<p class="confirm-text" style="color:#56775c;margin-top:8px">${esc(note)}</p>` : ''}
+             ${plans ? `<button type="button" class="rd-cancel" id="rdCancelled">Remove cancelled members</button>` : ''}
              ${findBox('readers', 'readers')}
-             <ul class="rd-list" id="rdList">${list.map(r => `<li data-find="${esc(r.email)}"><span class="rd-mail">${esc(r.email)}</span>${r.email === me ? '<span class="rd-you">you</span>' : `<button type="button" class="rd-ed" data-mail="${esc(r.email)}">Edit</button><button type="button" class="rd-x" data-mail="${esc(r.email)}">Remove</button>`}</li>`).join('') || '<li>No one yet.</li>'}</ul>
-             <p class="rd-count" id="rdCount">${list.length} ${list.length === 1 ? 'reader' : 'readers'}</p>`,
+             <ul class="rd-list" id="rdList">${list.map(r => `<li data-find="${esc(r.email + ' ' + (plans ? PLAN_NAMES[r.plan || ''] : '').toLowerCase())}"><span class="rd-mail">${esc(r.email)}</span>${tag(r)}${r.email === me ? '<span class="rd-you">you</span>' : `<button type="button" class="rd-ed" data-mail="${esc(r.email)}" data-plan="${r.plan || ''}">Edit</button><button type="button" class="rd-x" data-mail="${esc(r.email)}">Remove</button>`}</li>`).join('') || '<li>No one yet.</li>'}</ul>
+             <p class="rd-count" id="rdCount">${list.length} ${list.length === 1 ? 'reader' : 'readers'}</p>
+             ${plans ? `<p class="rd-plansum">${nLife} Lifetime · ${nMonth} Monthly${list.length - nLife - nMonth ? ` · ${list.length - nLife - nMonth} not set` : ''}. Tap a tag to switch it between Lifetime and Monthly.</p>` : ''}`,
       primary: 'Add', working: 'Adding…', secondary: 'Close',
       isReady: () => splitEmails(val('rdAdd')).length > 0,
       onPrimary: async () => {
         const mails = splitEmails(val('rdAdd'));
         const bad = mails.filter(m => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m));
         if(bad.length) throw friendly('These do not look like email addresses: ' + bad.join(', '));
+        const pick = card.querySelector('input[name=rdPlan]:checked');
         await api('/rest/v1/readers?on_conflict=email', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal',
-          body: mails.map(email => ({ email })) });
+          body: mails.map(email => pick ? { email, plan: pick.value } : { email }) });
         stepReaders(mails.length === 1 ? 'Added ' + mails[0] + '.' : 'Added ' + mails.length + ' readers.');
       },
       after: () => {
@@ -5172,8 +5196,67 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
             },
           });
         });
-        card.querySelectorAll('.rd-ed').forEach(b => b.onclick = () => stepEditEmail('readers', b.dataset.mail, null, stepReaders));
+        card.querySelectorAll('.rd-ed').forEach(b => b.onclick = () => stepEditEmail('readers', b.dataset.mail, null, stepReaders, plans ? (b.dataset.plan || null) : undefined));
+        card.querySelectorAll('.rd-plan').forEach(b => b.onclick = async () => {
+          const to = b.dataset.plan === 'lifetime' ? 'monthly' : 'lifetime';
+          b.disabled = true;
+          try {
+            await api('/rest/v1/readers?email=eq.' + encodeURIComponent(b.dataset.mail), { method: 'PATCH', prefer: 'return=minimal', body: { plan: to } });
+            stepReaders(`${b.dataset.mail} is now ${PLAN_NAMES[to]}.`);
+          } catch(e){ b.disabled = false; stepReaders('That change did not save. Try again.'); }
+        });
+        const rc = card.querySelector('#rdCancelled'); if(rc) rc.onclick = () => stepCancelled(list);
         wireFind('readers', 'rdList', card.querySelector('#rdCount'), list.length, 'reader', 'readers');
+      },
+    });
+  }
+
+  // ---- lifetime and monthly members (supabase-setup-10.sql, Alexis)
+  // Paste the emails of members who stopped their monthly subscription; they
+  // are all removed at once. Lifetime members are never removed this way, and
+  // neither is your own address. The same people are taken off the reviewers
+  // list too, so they cannot keep access through it.
+  const PLAN_NAMES = { lifetime: 'Lifetime', monthly: 'Monthly', '': 'Not set' };
+  const inList = mails => 'in.(' + mails.map(m => '"' + m.replace(/"/g, '') + '"').join(',') + ')';
+  function stepCancelled(list, text){
+    step({
+      title: 'Remove cancelled members', wide: true,
+      html: `<p class="confirm-text">Paste the email addresses of members whose monthly subscription has ended. You can copy them straight from a list or a spreadsheet column.</p>
+             <p class="confirm-text confirm-tip">Lifetime members are never removed this way. You will see who will be removed before anything happens.</p>
+             <label for="rcList">Email addresses</label>
+             <textarea id="rcList" class="rc-list" autocapitalize="off" spellcheck="false" placeholder="one@example.com&#10;two@example.com">${esc(text || '')}</textarea>`,
+      primary: 'Check the list', secondary: 'Back',
+      onSecondary: () => stepReaders(),
+      isReady: () => splitEmails(val('rcList')).some(m => m.includes('@')),
+      onPrimary: async () => {
+        const pasted = val('rcList');
+        const mails = splitEmails(pasted).filter(m => m.includes('@'));
+        const byMail = new Map(list.map(r => [r.email.toLowerCase(), r]));
+        const me = session.user.email;
+        const go = [], life = [], missing = [];
+        mails.forEach(m => { const r = byMail.get(m);
+          if(!r) missing.push(m); else if(r.plan === 'lifetime' || m === me) life.push(m); else go.push(m); });
+        let rv = [];
+        try { rv = (await api('/rest/v1/reviewers?select=email')).map(r => r.email.toLowerCase()); } catch(_){}
+        const rvGo = mails.filter(m => rv.includes(m) && !life.includes(m));
+        const ul = (a, cls) => `<ul class="rc-names ${cls || ''}">${a.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`;
+        step({
+          title: go.length || rvGo.length ? `Remove ${go.length} ${go.length === 1 ? 'member' : 'members'}?` : 'No one to remove', wide: true,
+          html: `${go.length ? `<p class="confirm-text"><strong>Will be removed (${go.length}):</strong> they will no longer be able to open the journal.</p>${ul(go, 'go')}` : ''}
+                 ${life.length ? `<p class="confirm-text"><strong>Kept, Lifetime (${life.length}):</strong></p>${ul(life)}` : ''}
+                 ${missing.length ? `<p class="confirm-text"><strong>Not on the readers list (${missing.length}):</strong> nothing to do.</p>${ul(missing)}` : ''}
+                 ${rvGo.length ? `<p class="confirm-text confirm-tip">${rvGo.length} of them ${rvGo.length === 1 ? 'is' : 'are'} also a reviewer and will be taken off the reviewers list too.</p>` : ''}
+                 ${go.length || rvGo.length ? '<p class="confirm-text confirm-tip">Their own encrypted answers are kept. If someone subscribes again, add them back and everything returns.</p>' : ''}`,
+          primary: go.length || rvGo.length ? `Remove ${go.length || rvGo.length}` : null, working: 'Removing…', secondary: 'Back', warn: true,
+          onSecondary: () => stepCancelled(list, pasted),
+          onPrimary: async () => {
+            for(let i = 0; i < go.length; i += 100)
+              await api('/rest/v1/readers?email=' + encodeURIComponent(inList(go.slice(i, i + 100))), { method: 'DELETE', prefer: 'return=minimal' });
+            for(let i = 0; i < rvGo.length; i += 100)
+              await api('/rest/v1/reviewers?email=' + encodeURIComponent(inList(rvGo.slice(i, i + 100))), { method: 'DELETE', prefer: 'return=minimal' });
+            stepReaders(`Removed ${go.length} cancelled ${go.length === 1 ? 'member' : 'members'}` + (life.length ? `; kept ${life.length} Lifetime.` : '.'));
+          },
+        });
       },
     });
   }
@@ -5182,7 +5265,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   // only allow add and remove, so a change adds the corrected entry and then
   // removes the old one. Anyone who already signed up with the wrong address
   // keeps that account; they create a new one with the right address.
-  function stepEditEmail(table, mail, name, back){
+  function stepEditEmail(table, mail, name, back, plan){
     const isRv = table === 'reviewers';
     step({
       title: 'Edit this email',
@@ -5199,7 +5282,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
         const nm = isRv ? (val('edName').trim().slice(0, 60) || null) : undefined;
         if(email === mail && (!isRv || nm === (name || null))) return back();
         if(email === session.user.email) throw friendly('That is your own address. Choose a different one.');
-        const row = isRv ? { email, name: nm } : { email };
+        const row = isRv ? { email, name: nm } : plan === undefined ? { email } : { email, plan };   // a reader keeps Lifetime/Monthly
         await api(`/rest/v1/${table}?on_conflict=email`, { method: 'POST',
           prefer: (isRv ? 'resolution=merge-duplicates' : 'resolution=ignore-duplicates') + ',return=minimal', body: [row] });
         if(email !== mail)
