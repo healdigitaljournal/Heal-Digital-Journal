@@ -4002,6 +4002,15 @@ html[data-theme="dark"] .contents-tab{ background:var(--paper); color:var(--ink-
 .sc-card:has(.sc-del){ padding-top:34px; }
 .scp-exlab{ margin:26px 0 8px; text-align:center; }
 .sc-example{ position:relative; pointer-events:none; }
+/* states shared by reviewers, under the example (one column: the new state only) */
+.sc-sharedlist{ display:grid; gap:14px; }
+@media (min-width:760px){ .sc-sharedlist{ grid-template-columns:1fr 1fr; } }
+.sc-sharedwrap{ position:relative; }
+.sc-shared{ height:100%; box-sizing:border-box; }
+.sc-shared .sc-cols{ margin-bottom:8px; }
+.sc-shared .sc-col{ flex:1; }
+.sc-unshare{ position:absolute; top:8px; right:8px; background:none; border:1px solid #d9c3b8; color:#8f5a47;
+  border-radius:999px; font-family:inherit; font-size:12px; padding:3px 10px; cursor:pointer; }
 .sc-staterow .sc-el{ font-weight:700; letter-spacing:.02em; }
 .sc-list .sc-in.sc-state{ font-family:'Delius',cursive; font-size:19px; min-height:1.6em; }
 .sc-from .sc-in.sc-state{ color:#A98A6E; }
@@ -4232,7 +4241,7 @@ const CLOUD = {
   const JOURNALS    = 'somia-journals';   // earlier journals, one entry each ('j:' + id)
   const WHOLE = { cards: 'somia-state-cards', log: 'somia-practice-log',
                   marks: 'somia-journal-marks', place: 'somia-last-place', intro: 'somia-intro-seen',
-                  usage: 'somia-usage', progress: 'somia-progress', display: 'somia-display' };
+                  usage: 'somia-usage', shared: 'somia-state-shared', progress: 'somia-progress', display: 'somia-display' };
   const LEGACY = [ANSWERS, 'somia-state-cards', 'somia-practice-log', 'somia-journal-marks', 'somia-last-place'];
   const PASS_ITER = 600000, REC_ITER = 200000;
   const LOCK_MS = CLOUD.lockAfterMinutes * 60000;
@@ -4416,6 +4425,10 @@ const CLOUD = {
   let status = 'idle', lastSaved = 0, lastPull = 0;
   function setStatus(s){ status = s; paintStatus(); }
 
+  // Shared states for the State Cards page (see stepShareState). Admins may remove one.
+  window.cloudSharedStates = () => api('/rest/v1/shared_states?select=id,state,language,breath,posture,mood,visual&order=shared_on.desc,id');
+  window.cloudRemoveSharedState = id => api('/rest/v1/shared_states?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+  window.cloudIsAdmin = () => !!isAdmin;
   window.cloudTouch = function(id){
     if(!dek) return;
     meta[id] = Date.now();
@@ -5240,11 +5253,11 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     });
   }
   // Reviewers are asked, each time the journal opens, to share a state they
-  // like to shift into, as an example for newcomers. It is saved as a review
-  // note (page_key STATE-EXAMPLE), so only the admin sees it, with the
-  // reviewer's name; Alexis chooses which go on the State Cards intro page,
-  // without names. The ask stops once they have shared one (on any device) or
-  // ticked "Don't ask me again" (this device).
+  // like to shift into, as an example for newcomers. It goes straight into
+  // shared_states (supabase-setup-5.sql), which keeps no record of who wrote
+  // it, and shows on the State Cards intro page for everyone. That they have
+  // shared is kept only in their own encrypted journal ('shared'), so the ask
+  // stops on every device; "Don't ask me again" stops it on this device.
   const STATE_KEY = 'STATE-EXAMPLE';
   const STATE_OFF = () => 'somia-state-ask-off:' + (session && session.user.email || '');
   const STATE_FIELDS = [
@@ -5257,8 +5270,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   ];
   async function maybeAskState(){
     if(!isReviewer || isAdmin || ls.get(STATE_OFF())) return;
-    try { await loadNotes(); } catch(_){}
-    if(notes.some(n => n.page_key === STATE_KEY && n.author_email === session.user.email)) return;
+    if(jmem(WHOLE.shared, null)) return;
     if(!overlay.hidden) return;                 // something else is open
     stepShareState();
   }
@@ -5266,7 +5278,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     step({
       title: 'Share a favorite state', wide: true,
       html: `<p class="confirm-text">Is there a state you love shifting into? Share it here to help newcomers see what a shift can look like.</p>
-             <p class="confirm-text confirm-tip st-anon">It will be added to the journal anonymously. Your name is never shown.</p>
+             <p class="confirm-text confirm-tip st-anon">It will be added to the State Cards page for everyone using the journal, anonymously. Your name is not saved with it.</p>
              ${STATE_FIELDS.map(([id, lab, ph, big]) => `<label for="${id}">${lab}</label>` +
                (big ? `<textarea id="${id}" class="st-box" maxlength="800" placeholder="${ph}"></textarea>`
                     : `<input type="text" id="${id}" maxlength="300" placeholder="${ph}">`)).join('')}
@@ -5279,13 +5291,12 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
         overlay.hidden = true;
       },
       onPrimary: async () => {
-        const body = STATE_FIELDS.map(([id, lab]) => [lab, val(id).trim()]).filter(x => x[1])
-          .map(([lab, v]) => lab + ': ' + v).join('\n');
-        await api('/rest/v1/review_notes', { method: 'POST', prefer: 'return=minimal',
-          body: { page_key: STATE_KEY, page_label: 'Shared state example (to add to State Cards, without a name)', body } });
+        const row = {};
+        STATE_FIELDS.forEach(([id]) => { const v = val(id).trim(); if(v) row[id.slice(2).toLowerCase()] = v; });
+        await api('/rest/v1/shared_states', { method: 'POST', prefer: 'return=minimal', body: row });
+        mem.set(WHOLE.shared, JSON.stringify(1)); window.cloudTouch('shared');
         ls.set(STATE_OFF(), '1');
-        await loadNotes();
-        step({ title: 'Thank you', html: '<p class="confirm-text">Your state has been shared. It will be added to the journal anonymously.</p>',
+        step({ title: 'Thank you', html: '<p class="confirm-text">Your state has been added to the State Cards page, anonymously.</p>',
                primary: 'Close', onPrimary: async () => { overlay.hidden = true; } });
       },
     });
