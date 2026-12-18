@@ -3933,6 +3933,8 @@ html[data-theme="dark"] .rn-note{ background:rgba(255,255,255,0.04); border-colo
 html[data-theme="dark"] .rn-note.done{ background:transparent; border-left-color:var(--ink-faint); }
 html[data-theme="dark"] .rn-meta strong, html[data-theme="dark"] .rn-body{ color:var(--ink); }
 html[data-theme="dark"] .rn-reply{ background:rgba(107,143,113,0.18); }
+html[data-theme="dark"] .rn-reply.rn-from-rev{ background:rgba(255,255,255,0.05); border-left-color:var(--line); }
+html[data-theme="dark"] .rn-reply.rn-from-rev .rn-rmeta{ color:var(--ink-faint); }
 html[data-theme="dark"] .rn-rmeta{ color:#9fc2a5; }
 html[data-theme="dark"] .rn-rbody{ color:var(--ink); }
 html[data-theme="dark"] .rp-quote{ background:rgba(255,255,255,0.04); color:var(--ink); border-left-color:var(--line); }
@@ -4874,6 +4876,11 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .rn-reply{ margin:8px 0 0 10px; padding:8px 12px; border-radius:8px; background:#eef3ec; border-left:3px solid #6B8F71; }
 .rn-rmeta{ font-size:12px; color:#56775c; font-weight:600; display:flex; flex-wrap:wrap; gap:4px 8px; }
 .rn-rmeta .rn-seen{ font-weight:400; color:#6b6356; }
+.rn-thread .rn-reply + .rn-reply{ margin-top:6px; }
+.rn-reply.rn-from-rev{ background:#faf8f3; border-left-color:#cfc6b4; }
+.rn-reply.rn-from-rev .rn-rmeta{ color:#6b6356; }
+.rn-newtag{ color:#fff; background:#c9894a; border-color:#c9894a; }
+.rn-mdel{ font-size:12px; margin-left:auto; }
 .rn-rbody{ margin:4px 0 0; font-size:15px; line-height:1.45; color:#221D14; white-space:pre-wrap; word-wrap:break-word; }
 .rp-quote{ margin:0 0 12px; padding:8px 12px; border-left:4px solid #cfc6b4; border-radius:6px; background:#faf8f3; font-size:14.5px; line-height:1.45; color:#4a463d; white-space:pre-wrap; word-wrap:break-word; }
 .rp-remove{ margin-top:4px; }
@@ -4970,8 +4977,8 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
              <input type="email" id="ccEmail" autocomplete="username email" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}">
              <label for="ccPass">Password</label>
              <input type="password" id="ccPass" autocomplete="current-password">
-             <button type="button" class="cc-alt" id="ccNew">First time here? Create your password</button><br>
-             <button type="button" class="cc-alt" id="ccForgot">Forgot your password?</button>`,
+             <button type="button" class="cc-alt" id="ccNew">Create login</button><br>
+             <button type="button" class="cc-alt" id="ccForgot">Forgot password</button>`,
       primary: 'Open my journal', working: 'Opening…',
       isReady: () => /^\S+@\S+\.\S+$/.test(val('ccEmail').trim()) && val('ccPass').length > 0,
       onPrimary: async () => {
@@ -4979,7 +4986,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
         try { await signInPass(email, pass); }
         catch(e){
           if(e.status === 429) throw friendly('Too many tries. Please wait a few minutes, then try again.', e);
-          if(!e.offline) throw friendly('That email and password did not match. If this is your first time, choose “First time here?” below.', e);
+          if(!e.offline) throw friendly('That email and password did not match. If this is your first time, choose “Create login” below.', e);
           throw e;
         }
         await afterSignIn(pass);
@@ -5038,7 +5045,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   function stepForgotOut(email){
     step({
       title: 'Forgot your password?',
-      html: `<p class="confirm-text">If the journal is still open on another of your devices, open it there and choose “Forgot your password?”. Your recovery code lets you choose a new one.</p>
+      html: `<p class="confirm-text">If the journal is still open on another of your devices, open it there and choose “Forgot password”. Your recovery code lets you choose a new one.</p>
              <p class="confirm-text confirm-tip">Otherwise, please contact Somia.</p>`,
       primary: 'Back to sign in', onPrimary: async () => stepEmail(email),
     });
@@ -5099,7 +5106,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
              <input type="email" autocomplete="username" value="${esc(session.user.email)}" hidden>
              <label for="ccPass">Password</label>
              <input type="password" id="ccPass" autocomplete="current-password">
-             <button type="button" class="cc-alt" id="ccForgot">Forgot your password?</button><br>
+             <button type="button" class="cc-alt" id="ccForgot">Forgot password</button><br>
              <button type="button" class="cc-alt" id="ccOther">Not you? Sign in as someone else</button>`,
       primary: 'Open my journal', working: 'Opening…',
       isReady: () => val('ccPass').length > 0,
@@ -5441,11 +5448,16 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     const p = findPage(n);
     return p ? ((+p.level) * 1e9 + p.module * 1e6 + p.part * 1e3 + p.page) : 9e12;
   }
-  async function loadNotes(){
+  async function loadNotes(quiet){
     try { notes = await api('/rest/v1/review_notes?select=*&order=created_at') || []; } catch(_){}
+    if(threadsOn !== false){
+      try { threadMsgs = await api('/rest/v1/review_replies?select=*&order=created_at') || []; threadsOn = true; }
+      catch(e){ if(e.status === 404 || e.code === 'PGRST205' || e.code === '42P01') threadsOn = false; }
+    }
+    notes.forEach(n => n.thread = threadOf(n));
     paintFab();
     paintPins();
-    maybeShowReplies();
+    if(!quiet) maybeShowReplies();
   }
   function paintFab(){
     if(!fab) return;
@@ -5460,7 +5472,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     fab = document.createElement('button');
     fab.type = 'button'; fab.className = 'rn-fab'; fab.hidden = true;
     fab.innerHTML = 'Notes <span class="rn-count"></span>';
-    fab.onclick = async () => { const p = notePlace(); if(!p) return; fab.disabled = true; await loadNotes(); fab.disabled = false; stepNotes(p); };   // fresh, so replies and "Seen" are current
+    fab.onclick = async () => { const p = notePlace(); if(!p) return; fab.disabled = true; await loadNotes(true); fab.disabled = false; stepNotes(p); };   // fresh, so replies and "Seen" are current
     document.body.appendChild(fab);
     const orig = window.render;
     if(typeof orig === 'function') window.render = function(){ const r = orig.apply(this, arguments); paintFab(); paintPins(); setTimeout(paintPins, 420); return r; };
@@ -5475,23 +5487,53 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   function noteHTML(n){
     const mine = n.author_email === session.user.email;
     return `<li class="rn-note${n.done ? ' done' : ''}" data-note="${esc(n.id)}">
-      <div class="rn-meta"><strong>${esc(n.author_name || n.author_email)}</strong><span>${esc(when(n.created_at))}</span>${n.done ? '<span class="rn-tag">Done</span>' : ''}${n.spot ? '<span class="rn-pinned">📍 pinned</span>' : ''}</div>
+      <div class="rn-meta"><strong>${esc(n.author_name || n.author_email)}</strong><span>${esc(when(n.created_at))}</span>${n.done ? '<span class="rn-tag">Done</span>' : ''}${(n.thread || []).some(m => forMe(m, n) && !m.seen) ? '<span class="rn-tag rn-newtag">New reply</span>' : ''}${n.spot ? '<span class="rn-pinned">📍 pinned</span>' : ''}</div>
       <p class="rn-body">${esc(n.body)}</p>
-      ${n.reply ? replyHTML(n) : ''}
+      ${threadHTML(n)}
       <div class="rn-acts">
         ${n.spot ? `<button type="button" class="cloud-link" data-act="spot" data-id="${esc(n.id)}">Show on page</button>` : ''}
-        ${isAdmin ? `<button type="button" class="cloud-link" data-act="reply" data-id="${esc(n.id)}">${n.reply ? 'Edit reply' : 'Reply'}</button>` : ''}
+        ${canReply(n) ? `<button type="button" class="cloud-link" data-act="reply" data-id="${esc(n.id)}">${!threadsOn && n.reply ? 'Edit reply' : 'Reply'}</button>` : ''}
         <button type="button" class="cloud-link" data-act="done" data-id="${esc(n.id)}" data-v="${n.done ? '0' : '1'}">${n.done ? 'Reopen' : 'Mark done'}</button>
         ${mine || isAdmin ? `<button type="button" class="cloud-link warn" data-act="del" data-id="${esc(n.id)}">Delete</button>` : ''}
       </div></li>`;
   }
-  // Replies (supabase-setup-11.sql, Alexis): the admin replies to a note; the
-  // reviewer sees it under the note and gets a pop-up (maybeShowReplies).
-  function replyHTML(n){
-    const seen = isAdmin ? `<span class="rn-seen">${n.reply_seen ? '· Seen' : '· Not seen yet'}</span>` : '';
-    return `<div class="rn-reply"><div class="rn-rmeta"><span>${isAdmin ? 'Your reply' : 'Reply from the journal\'s admin'}</span>` +
-      `<span class="rn-seen">${n.replied_at ? esc(when(n.replied_at)) : ''}</span>${seen}</div>` +
-      `<p class="rn-rbody">${esc(n.reply)}</p></div>`;
+  // Replies. With supabase-setup-13.sql each note has a back-and-forth thread
+  // (table review_replies) between its reviewer and the admin; each side gets a
+  // pop-up when the other writes (maybeShowReplies). Before setup-13 is run it
+  // falls back to setup-11's single admin reply (review_notes.reply).
+  let threadsOn = null, threadMsgs = [];
+  const myEmail = () => (session && session.user.email || '').toLowerCase();
+  function threadOf(n){
+    if(threadsOn) return threadMsgs.filter(m => m.note_id === n.id);
+    return n.reply ? [{ id: 'legacy:' + n.id, legacy: true, note_id: n.id, body: n.reply, from_admin: true, created_at: n.replied_at, seen: !!n.reply_seen }] : [];
+  }
+  const mineMsg = m => isAdmin ? m.from_admin : !m.from_admin;
+  // for me to read: the admin reads reviewers' messages; a reviewer reads the admin's on their own notes
+  const forMe = (m, n) => isAdmin ? !m.from_admin && (n.author_email || '').toLowerCase() !== myEmail() : m.from_admin && (n.author_email || '').toLowerCase() === myEmail();
+  const canReply = n => isAdmin ? (n.author_email || '').toLowerCase() !== myEmail() : !!threadsOn && (n.thread || []).length > 0;
+  function msgLabel(m, n){
+    if(m.legacy) return isAdmin ? 'Your reply' : 'Reply from the journal\'s admin';
+    if(mineMsg(m)) return 'You';
+    return m.from_admin ? 'The journal\'s admin' : (m.author_name || n.author_name || n.author_email);
+  }
+  function msgHTML(m, n, opts = {}){
+    const seen = mineMsg(m) && (isAdmin || !m.legacy) ? `<span class="rn-seen">${m.seen ? '· Seen' : '· Not seen yet'}</span>` : '';
+    const fresh = opts.fresh && opts.fresh.has(m.id) ? '<span class="rn-tag rn-newtag">New</span>' : '';
+    const del = opts.del && !m.legacy && (isAdmin || mineMsg(m)) ? `<button type="button" class="cloud-link warn rn-mdel" data-mid="${esc(m.id)}">Delete</button>` : '';
+    return `<div class="rn-reply${m.from_admin ? '' : ' rn-from-rev'}"><div class="rn-rmeta"><span>${esc(msgLabel(m, n))}</span>` +
+      `<span class="rn-seen">${m.created_at ? esc(when(m.created_at)) : ''}</span>${seen}${fresh}${del}</div>` +
+      `<p class="rn-rbody">${esc(m.body)}</p></div>`;
+  }
+  const threadHTML = (n, opts) => (n.thread || []).length ? `<div class="rn-thread">${n.thread.map(m => msgHTML(m, n, opts)).join('')}</div>` : '';
+  async function markSeen(msgs){
+    msgs = msgs.filter(m => !m.seen);
+    if(!msgs.length) return;
+    msgs.forEach(m => m.seen = true);
+    const legacy = msgs.filter(m => m.legacy), fresh = msgs.filter(m => !m.legacy);
+    try {
+      if(legacy.length) await api('/rest/v1/review_notes?id=in.(' + legacy.map(m => encodeURIComponent(m.note_id)).join(',') + ')', { method: 'PATCH', prefer: 'return=minimal', body: { reply_seen: true } });
+      if(fresh.length) await api('/rest/v1/review_replies?id=in.(' + fresh.map(m => encodeURIComponent(m.id)).join(',') + ')', { method: 'PATCH', prefer: 'return=minimal', body: { seen: true } });
+    } catch(_){}
   }
   const replyErr = e => {
     if(e.status === 400 && /reply/i.test(e.message || '') && !/Only the admin/.test(e.message || ''))
@@ -5501,6 +5543,46 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   function stepReply(id, back){
     const n = notes.find(x => x.id === id);
     if(!n) return back();
+    if(!threadsOn) return stepReplyOld(n, back);
+    markSeen(n.thread.filter(m => forMe(m, n)));
+    const again = () => stepReply(id, back);
+    step({
+      title: 'Reply to this note', wide: true,
+      html: `<p class="rn-where"></p>
+             <p class="rn-meta" style="margin:0 0 4px"><strong></strong></p>
+             <p class="rp-quote"></p>
+             ${threadHTML(n, { del: true })}
+             <label for="rpBody">Your reply</label>
+             <textarea id="rpBody" maxlength="5000" placeholder="Write your reply"></textarea>
+             <p class="confirm-text confirm-tip">${isAdmin ? 'Only the person who wrote the note will see your reply. It appears under their note and pops up on their screen.'
+               : 'Only you and the journal\'s admin can see this conversation. Your reply pops up on the admin\'s screen.'}</p>`,
+      primary: 'Send reply', working: 'Sending…', secondary: isAdmin ? 'Cancel' : 'Close',
+      onSecondary: back,
+      isReady: () => val('rpBody').trim().length > 0,
+      onPrimary: async () => {
+        await api('/rest/v1/review_replies', { method: 'POST', prefer: 'return=minimal', body: { note_id: n.id, body: val('rpBody').trim() } });
+        await loadNotes(); back();
+      },
+      after: () => {
+        card.querySelector('.rn-where').textContent = n.page_label || '';
+        card.querySelector('.rn-meta strong').textContent = isAdmin ? (n.author_name || n.author_email) + ' wrote:' : 'Your note:';
+        card.querySelector('.rp-quote').textContent = n.body;
+        card.querySelectorAll('.rn-mdel').forEach(b => b.onclick = () => step({
+          title: 'Delete this message?',
+          html: '<p class="confirm-text">It is removed from the conversation for both of you. This cannot be undone.</p>',
+          primary: 'Delete', working: 'Deleting…', secondary: 'Cancel', warn: true,
+          onSecondary: again,
+          onPrimary: async () => {
+            await api('/rest/v1/review_replies?id=eq.' + encodeURIComponent(b.dataset.mid), { method: 'DELETE', prefer: 'return=minimal' });
+            await loadNotes(); again();
+          },
+        }));
+      },
+    });
+  }
+  // Before supabase-setup-13.sql: the admin's single reply (setup-11)
+  function stepReplyOld(n, back){
+    const id = n.id;
     const patch = async reply => {
       try { await api('/rest/v1/review_notes?id=eq.' + encodeURIComponent(id), { method: 'PATCH', prefer: 'return=minimal', body: { reply } }); }
       catch(e){ throw replyErr(e); }
@@ -5529,32 +5611,39 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       },
     });
   }
-  // A reviewer's unseen replies pop up when nothing else is open. Each one is
-  // shown once per visit; Close or Go to page marks them seen on the server.
+  // New messages pop up when nothing else is open: for a reviewer, the admin's
+  // replies; for the admin, reviewers' replies. Each shows once per visit;
+  // Close, Reply or Go to page marks them seen on the server.
   const repliesShown = new Set();
   function maybeShowReplies(){
-    if(isAdmin || !isReviewer || !dek || !overlay.hidden || picking) return;
-    const list = notes.filter(n => n.reply && !n.reply_seen && !repliesShown.has(n.id));
+    if(!(isAdmin || isReviewer) || !dek || !overlay.hidden || picking) return;
+    const fresh = new Set();
+    const list = notes.filter(n => {
+      const f = (n.thread || []).filter(m => forMe(m, n) && !m.seen && !repliesShown.has(m.id));
+      f.forEach(m => fresh.add(m.id));
+      return f.length > 0;
+    });
     if(!list.length) return;
-    list.forEach(n => repliesShown.add(n.id));
-    const markSeen = async () => {
-      const ids = list.map(n => n.id);
-      list.forEach(n => n.reply_seen = true);
-      try { await api('/rest/v1/review_notes?id=in.(' + ids.map(encodeURIComponent).join(',') + ')', { method: 'PATCH', prefer: 'return=minimal', body: { reply_seen: true } }); } catch(_){}
-    };
+    fresh.forEach(id => repliesShown.add(id));
+    const seenAll = () => markSeen(list.flatMap(n => n.thread.filter(m => fresh.has(m.id))));
+    const who = n => n.author_name || n.author_email;
+    const one = list.length === 1;
     step({
-      title: list.length === 1 ? 'A reply to your note' : 'Replies to your notes', wide: true,
-      html: `<p class="confirm-text">The journal's admin has replied to ${list.length === 1 ? 'a note' : 'notes'} you left.</p>
+      title: isAdmin ? (one ? 'A reviewer replied' : 'Reviewers replied') : (one ? 'A reply to your note' : 'Replies to your notes'), wide: true,
+      html: `<p class="confirm-text">${isAdmin ? (one ? `${esc(who(list[0]))} replied about their note.` : 'Reviewers replied about their notes.')
+               : `The journal's admin has replied to ${one ? 'a note' : 'notes'} you left.`}</p>
              <div class="rpop-list">${list.map(n => `<div class="rpop-item">
                <div class="rn-ghead"><span class="rn-glabel">${esc(n.page_label || '')}</span>${n.page_key === STATE_KEY ? '' : `<button type="button" class="rn-go" data-id="${esc(n.id)}">Go to page</button>`}</div>
-               <p class="rpop-lab">Your note</p><p class="rp-quote">${esc(n.body)}</p>
-               ${replyHTML(n)}</div>`).join('')}</div>`,
+               <p class="rpop-lab">${isAdmin ? esc(who(n)) + '\'s note' : 'Your note'}</p><p class="rp-quote">${esc(n.body)}</p>
+               ${threadHTML(n, { fresh })}
+               ${canReply(n) && threadsOn ? `<div class="rn-acts"><button type="button" class="cloud-link" data-act="popreply" data-id="${esc(n.id)}">Reply</button></div>` : ''}</div>`).join('')}</div>`,
       primary: 'Close',
-      onPrimary: async () => { overlay.hidden = true; markSeen(); },
+      onPrimary: async () => { overlay.hidden = true; seenAll(); },
       after: () => {
+        card.querySelectorAll('[data-act=popreply]').forEach(b => b.onclick = () => { seenAll(); stepReply(b.dataset.id, () => { overlay.hidden = true; }); });
         card.querySelectorAll('.rn-go').forEach(b => b.onclick = () => {
           const n = list.find(x => x.id === b.dataset.id), p = n && findPage(n);
-          markSeen();
+          seenAll();
           if(!p) return err('That page could not be found.');
           state.level = p.level; state.module = p.module; state.part = p.part; state.page = p.page;
           state.view = 'reading';
