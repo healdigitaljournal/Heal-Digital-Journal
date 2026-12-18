@@ -3932,6 +3932,11 @@ html[data-theme="dark"] .rd-list li{ border-top-color:var(--line); }
 html[data-theme="dark"] .rn-note{ background:rgba(255,255,255,0.04); border-color:var(--line); border-left-color:#6B8F71; }
 html[data-theme="dark"] .rn-note.done{ background:transparent; border-left-color:var(--ink-faint); }
 html[data-theme="dark"] .rn-meta strong, html[data-theme="dark"] .rn-body{ color:var(--ink); }
+html[data-theme="dark"] .rn-reply{ background:rgba(107,143,113,0.18); }
+html[data-theme="dark"] .rn-rmeta{ color:#9fc2a5; }
+html[data-theme="dark"] .rn-rbody{ color:var(--ink); }
+html[data-theme="dark"] .rp-quote{ background:rgba(255,255,255,0.04); color:var(--ink); border-left-color:var(--line); }
+html[data-theme="dark"] .rpop-item{ border-top-color:var(--line); }
 html[data-theme="dark"] .rn-go{ color:#9fc2a5; border-color:rgba(159,194,165,0.4); }
 html[data-theme="dark"] .rv-star{ color:#4a443a; }
 html[data-theme="dark"] .rv-star.on{ color:#c9a35a; }
@@ -4829,6 +4834,21 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   padding:9px 15px; background:#6B8F71; color:#fff; border:none; border-radius:999px; font-family:inherit; font-size:14px;
   box-shadow:0 4px 14px rgba(34,29,20,0.22); cursor:pointer; }
 .rn-fab:hover{ background:#5d7f63; }
+.rn-pin{ position:absolute; z-index:5; width:26px; height:26px; margin:-26px 0 0 -13px; padding:0; border:none; background:none; cursor:pointer; filter:drop-shadow(0 2px 3px rgba(34,29,20,0.35)); }
+.rn-pin svg{ width:26px; height:26px; display:block; }
+.rn-pin.pulse{ animation:rnPulse 1.1s ease-in-out 3; }
+@keyframes rnPulse{ 50%{ transform:translateY(-6px) scale(1.15); } }
+.rn-flash{ outline:3px solid rgba(107,143,113,0.75) !important; outline-offset:3px; border-radius:4px; transition:outline-color .6s; }
+.rn-picking #pageBody, .rn-picking #pageBody *{ cursor:crosshair !important; }
+.rn-pickhover{ outline:2px dashed #6B8F71 !important; outline-offset:2px; }
+.rn-pickbar{ position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:1000; display:flex; align-items:center; gap:12px; max-width:calc(100vw - 24px);
+  padding:10px 12px 10px 18px; background:#6B8F71; color:#fff; border-radius:999px; font-size:15px; box-shadow:0 6px 18px rgba(34,29,20,0.25); }
+.rn-pickbar button{ flex:none; background:#fff; color:#3d5a42; border:none; border-radius:999px; padding:6px 14px; font-family:inherit; font-size:14px; cursor:pointer; }
+.rn-spot{ margin:8px 0 4px; font-size:14px; color:#4a463d; }
+.rn-spot .rn-spot-on{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:7px 12px; border-radius:8px; background:#eef3ec; }
+.rn-spot .cloud-link{ font-size:13px; }
+.rn-spot .confirm-tip{ margin:2px 0 0; }
+.rn-pinned{ font-size:12.5px; color:#56775c; }
 .rn-fab[hidden]{ display:none; }
 .rn-intro{ margin:4px 0 14px; padding:0; list-style:none; }
 .rn-intro li{ position:relative; padding-left:18px; margin:0 0 10px; line-height:1.55; font-size:15px; }
@@ -4851,6 +4871,17 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .rn-tag{ font-size:11px; letter-spacing:0.06em; text-transform:uppercase; font-weight:700; color:#8a8170; border:1px solid #cfc6b4; border-radius:999px; padding:0 7px; }
 .rn-body{ margin:6px 0 0; font-size:15px; line-height:1.45; color:#221D14; white-space:pre-wrap; word-wrap:break-word; }
 .rn-acts{ display:flex; gap:14px; margin-top:6px; }
+.rn-reply{ margin:8px 0 0 10px; padding:8px 12px; border-radius:8px; background:#eef3ec; border-left:3px solid #6B8F71; }
+.rn-rmeta{ font-size:12px; color:#56775c; font-weight:600; display:flex; flex-wrap:wrap; gap:4px 8px; }
+.rn-rmeta .rn-seen{ font-weight:400; color:#6b6356; }
+.rn-rbody{ margin:4px 0 0; font-size:15px; line-height:1.45; color:#221D14; white-space:pre-wrap; word-wrap:break-word; }
+.rp-quote{ margin:0 0 12px; padding:8px 12px; border-left:4px solid #cfc6b4; border-radius:6px; background:#faf8f3; font-size:14.5px; line-height:1.45; color:#4a463d; white-space:pre-wrap; word-wrap:break-word; }
+.rp-remove{ margin-top:4px; }
+.rpop-item{ padding:10px 0; border-top:1px solid #e4ddd0; }
+.rpop-item:first-child{ border-top:none; padding-top:0; }
+.rpop-lab{ font-size:12px; letter-spacing:0.05em; text-transform:uppercase; font-weight:700; color:#8a8170; margin:8px 0 3px; }
+.rpop-item .rn-ghead{ margin-bottom:2px; }
+.rpop-list{ max-height:min(56vh, 480px); overflow:auto; }
 .rn-acts .cloud-link{ font-size:13px; }
 .rn-empty{ font-size:14.5px; color:#6b6356; margin:6px 0 0; }
 .rn-group{ margin-top:14px; }
@@ -5413,11 +5444,13 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   async function loadNotes(){
     try { notes = await api('/rest/v1/review_notes?select=*&order=created_at') || []; } catch(_){}
     paintFab();
+    paintPins();
+    maybeShowReplies();
   }
   function paintFab(){
     if(!fab) return;
     const place = notePlace();
-    fab.hidden = !place || !overlay.hidden;
+    fab.hidden = !place || !overlay.hidden || !!picking;
     if(!place) return;
     const n = notes.filter(x => !x.done && onPage(x, place)).length;
     fab.querySelector('.rn-count').textContent = n ? String(n) : '';
@@ -5427,27 +5460,123 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     fab = document.createElement('button');
     fab.type = 'button'; fab.className = 'rn-fab'; fab.hidden = true;
     fab.innerHTML = 'Notes <span class="rn-count"></span>';
-    fab.onclick = () => { const p = notePlace(); if(p) stepNotes(p); };
+    fab.onclick = async () => { const p = notePlace(); if(!p) return; fab.disabled = true; await loadNotes(); fab.disabled = false; stepNotes(p); };   // fresh, so replies and "Seen" are current
     document.body.appendChild(fab);
     const orig = window.render;
-    if(typeof orig === 'function') window.render = function(){ const r = orig.apply(this, arguments); paintFab(); return r; };
-    new MutationObserver(paintFab).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
+    if(typeof orig === 'function') window.render = function(){ const r = orig.apply(this, arguments); paintFab(); paintPins(); setTimeout(paintPins, 420); return r; };
+    const pb = document.getElementById('pageBody');
+    if(pb && window.ResizeObserver){ let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(paintPins, 120); }).observe(pb); }
+    new MutationObserver(() => { paintFab(); if(overlay.hidden) setTimeout(maybeShowReplies, 400); }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
     loadNotes();
-    setInterval(() => { if(dek) loadNotes(); }, 120000);
+    setInterval(() => { if(dek) loadNotes(); }, 60000);
   }
   const when = t => { const d = new Date(t);
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
   function noteHTML(n){
     const mine = n.author_email === session.user.email;
-    return `<li class="rn-note${n.done ? ' done' : ''}">
-      <div class="rn-meta"><strong>${esc(n.author_name || n.author_email)}</strong><span>${esc(when(n.created_at))}</span>${n.done ? '<span class="rn-tag">Done</span>' : ''}</div>
+    return `<li class="rn-note${n.done ? ' done' : ''}" data-note="${esc(n.id)}">
+      <div class="rn-meta"><strong>${esc(n.author_name || n.author_email)}</strong><span>${esc(when(n.created_at))}</span>${n.done ? '<span class="rn-tag">Done</span>' : ''}${n.spot ? '<span class="rn-pinned">📍 pinned</span>' : ''}</div>
       <p class="rn-body">${esc(n.body)}</p>
+      ${n.reply ? replyHTML(n) : ''}
       <div class="rn-acts">
+        ${n.spot ? `<button type="button" class="cloud-link" data-act="spot" data-id="${esc(n.id)}">Show on page</button>` : ''}
+        ${isAdmin ? `<button type="button" class="cloud-link" data-act="reply" data-id="${esc(n.id)}">${n.reply ? 'Edit reply' : 'Reply'}</button>` : ''}
         <button type="button" class="cloud-link" data-act="done" data-id="${esc(n.id)}" data-v="${n.done ? '0' : '1'}">${n.done ? 'Reopen' : 'Mark done'}</button>
         ${mine || isAdmin ? `<button type="button" class="cloud-link warn" data-act="del" data-id="${esc(n.id)}">Delete</button>` : ''}
       </div></li>`;
   }
+  // Replies (supabase-setup-11.sql, Alexis): the admin replies to a note; the
+  // reviewer sees it under the note and gets a pop-up (maybeShowReplies).
+  function replyHTML(n){
+    const seen = isAdmin ? `<span class="rn-seen">${n.reply_seen ? '· Seen' : '· Not seen yet'}</span>` : '';
+    return `<div class="rn-reply"><div class="rn-rmeta"><span>${isAdmin ? 'Your reply' : 'Reply from the journal\'s admin'}</span>` +
+      `<span class="rn-seen">${n.replied_at ? esc(when(n.replied_at)) : ''}</span>${seen}</div>` +
+      `<p class="rn-rbody">${esc(n.reply)}</p></div>`;
+  }
+  const replyErr = e => {
+    if(e.status === 400 && /reply/i.test(e.message || '') && !/Only the admin/.test(e.message || ''))
+      return friendly('Replies need a one-time setup first: run supabase-setup-11.sql in the Supabase SQL Editor, then try again.', e);
+    return e;
+  };
+  function stepReply(id, back){
+    const n = notes.find(x => x.id === id);
+    if(!n) return back();
+    const patch = async reply => {
+      try { await api('/rest/v1/review_notes?id=eq.' + encodeURIComponent(id), { method: 'PATCH', prefer: 'return=minimal', body: { reply } }); }
+      catch(e){ throw replyErr(e); }
+      await loadNotes(); back();
+    };
+    step({
+      title: n.reply ? 'Edit your reply' : 'Reply to this note', wide: true,
+      html: `<p class="rn-where"></p>
+             <p class="rn-meta" style="margin:0 0 4px"><strong></strong></p>
+             <p class="rp-quote"></p>
+             <label for="rpBody">Your reply</label>
+             <textarea id="rpBody" maxlength="5000" placeholder="Write your reply"></textarea>
+             <p class="confirm-text confirm-tip">Only the person who wrote the note will see your reply. It appears under their note and pops up on their screen.</p>
+             ${n.reply ? '<button type="button" class="cc-alt rp-remove" id="rpRemove">Remove reply</button>' : ''}`,
+      primary: n.reply ? 'Save reply' : 'Send reply', working: 'Sending…', secondary: 'Cancel',
+      onSecondary: back,
+      isReady: () => val('rpBody').trim().length > 0 && val('rpBody').trim() !== (n.reply || ''),
+      onPrimary: () => patch(val('rpBody').trim()),
+      after: () => {
+        card.querySelector('.rn-where').textContent = n.page_label || '';
+        card.querySelector('.rn-meta strong').textContent = (n.author_name || n.author_email) + ' wrote:';
+        card.querySelector('.rp-quote').textContent = n.body;
+        const t = card.querySelector('#rpBody'); t.value = n.reply || ''; t.dispatchEvent(new Event('input', { bubbles: true }));
+        const rm = card.querySelector('#rpRemove');
+        if(rm) rm.onclick = async () => { rm.disabled = true; err(''); try { await patch(null); } catch(e){ rm.disabled = false; err(e.friendly || (e.offline ? 'Could not connect. Check your internet connection and try again.' : 'That did not save. Please try again.')); } };
+      },
+    });
+  }
+  // A reviewer's unseen replies pop up when nothing else is open. Each one is
+  // shown once per visit; Close or Go to page marks them seen on the server.
+  const repliesShown = new Set();
+  function maybeShowReplies(){
+    if(isAdmin || !isReviewer || !dek || !overlay.hidden || picking) return;
+    const list = notes.filter(n => n.reply && !n.reply_seen && !repliesShown.has(n.id));
+    if(!list.length) return;
+    list.forEach(n => repliesShown.add(n.id));
+    const markSeen = async () => {
+      const ids = list.map(n => n.id);
+      list.forEach(n => n.reply_seen = true);
+      try { await api('/rest/v1/review_notes?id=in.(' + ids.map(encodeURIComponent).join(',') + ')', { method: 'PATCH', prefer: 'return=minimal', body: { reply_seen: true } }); } catch(_){}
+    };
+    step({
+      title: list.length === 1 ? 'A reply to your note' : 'Replies to your notes', wide: true,
+      html: `<p class="confirm-text">The journal's admin has replied to ${list.length === 1 ? 'a note' : 'notes'} you left.</p>
+             <div class="rpop-list">${list.map(n => `<div class="rpop-item">
+               <div class="rn-ghead"><span class="rn-glabel">${esc(n.page_label || '')}</span>${n.page_key === STATE_KEY ? '' : `<button type="button" class="rn-go" data-id="${esc(n.id)}">Go to page</button>`}</div>
+               <p class="rpop-lab">Your note</p><p class="rp-quote">${esc(n.body)}</p>
+               ${replyHTML(n)}</div>`).join('')}</div>`,
+      primary: 'Close',
+      onPrimary: async () => { overlay.hidden = true; markSeen(); },
+      after: () => {
+        card.querySelectorAll('.rn-go').forEach(b => b.onclick = () => {
+          const n = list.find(x => x.id === b.dataset.id), p = n && findPage(n);
+          markSeen();
+          if(!p) return err('That page could not be found.');
+          state.level = p.level; state.module = p.module; state.part = p.part; state.page = p.page;
+          state.view = 'reading';
+          overlay.hidden = true;
+          render();
+          window.scrollTo(0, 0);
+        });
+      },
+    });
+  }
   function wireNoteActs(back){
+    card.querySelectorAll('[data-act=reply]').forEach(b => b.onclick = () => stepReply(b.dataset.id, back));
+    card.querySelectorAll('[data-act=spot]').forEach(b => b.onclick = () => {
+      const n = notes.find(x => x.id === b.dataset.id), here = notePlace();
+      if(!n) return;
+      if(here && onPage(n, here)) return showSpot(n);
+      const p = findPage(n);
+      if(!p) return err('That page could not be found.');
+      state.level = p.level; state.module = p.module; state.part = p.part; state.page = p.page; state.view = 'reading';
+      overlay.hidden = true; render(); window.scrollTo(0, 0);
+      setTimeout(() => showSpot(n), 450);
+    });
     card.querySelectorAll('[data-act=done]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       try {
@@ -5544,7 +5673,109 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       },
     });
   }
-  async function stepNotes(place){
+  // Pins (supabase-setup-12.sql, Alexis): a note can point at an exact spot on
+  // the page. The spot is kept as the path to the element tapped inside
+  // #pageBody, its first words (to find it again if the path moves) and where in
+  // it the tap was, so the pin lands in the same place at any screen width or
+  // text size. Open notes with a spot show a pin on the page; tapping a pin
+  // opens the Notes window at that note.
+  const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#6B8F71" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
+  const spotText = el => (el.textContent || el.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const spotKids = el => [...el.children].filter(c => !c.classList.contains('rn-pin'));
+  function makeSpot(el, x, y){
+    const pb = document.getElementById('pageBody'), path = [];
+    for(let e = el; e && e !== pb; e = e.parentElement) path.unshift(spotKids(e.parentElement).indexOf(e));
+    const r = el.getBoundingClientRect();
+    const f = (v, a, w) => w ? Math.round(Math.min(1, Math.max(0, (v - a) / w)) * 1000) / 1000 : 0.5;
+    return { p: path, t: spotText(el), g: el.tagName.toLowerCase(), x: f(x, r.left, r.width), y: f(y, r.top, r.height) };
+  }
+  function findSpot(sp){
+    const pb = document.getElementById('pageBody');
+    if(!pb || !sp || !Array.isArray(sp.p)) return null;
+    let el = pb;
+    for(const i of sp.p){ el = el && spotKids(el)[i]; }
+    if(el && el.tagName.toLowerCase() === sp.g && spotText(el) === (sp.t || '')) return el;
+    if(sp.t) return [...pb.querySelectorAll(sp.g || '*')].find(e => spotText(e) === sp.t) || null;
+    return el && el.tagName.toLowerCase() === sp.g ? el : null;
+  }
+  function spotLabel(sp){
+    if(sp && sp.t) return '“' + (sp.t.length > 60 ? sp.t.slice(0, 60).replace(/\s+\S*$/, '') + '…' : sp.t) + '”';
+    return sp && /^(textarea|input)$/.test(sp.g) ? 'a writing space' : 'a spot on this page';
+  }
+  function placePin(pin, el, sp){
+    const pb = document.getElementById('pageBody'), a = pb.getBoundingClientRect(), r = el.getBoundingClientRect();
+    pin.style.left = (r.left - a.left + sp.x * r.width) + 'px';
+    pin.style.top = (r.top - a.top + sp.y * r.height) + 'px';
+  }
+  function paintPins(){
+    const pb = document.getElementById('pageBody');
+    if(!pb) return;
+    pb.querySelectorAll('.rn-pin').forEach(x => x.remove());
+    const place = notePlace();
+    if(!place || picking) return;
+    notes.filter(n => n.spot && !n.done && onPage(n, place)).forEach(n => {
+      const el = findSpot(n.spot); if(!el) return;
+      const pin = document.createElement('button');
+      pin.type = 'button'; pin.className = 'rn-pin'; pin.dataset.note = n.id; pin.innerHTML = PIN_SVG;
+      pin.setAttribute('aria-label', 'Note: ' + n.body.slice(0, 60));
+      pin.title = (n.author_name || n.author_email) + ': ' + n.body.slice(0, 80);
+      pin.onclick = e => { e.stopPropagation(); stepNotes(place, null, n.id); };
+      pb.appendChild(pin); placePin(pin, el, n.spot);
+    });
+  }
+  function showSpot(n){
+    overlay.hidden = true;
+    const el = findSpot(n.spot);
+    if(!el){ const p = notePlace(); if(p) stepNotes(p, null, n.id, 'The spot this note points to could not be found. The page may have changed.'); return; }
+    paintPins();
+    const pin = document.querySelector(`.rn-pin[data-note="${CSS.escape(n.id)}"]`);
+    (pin || el).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.add('rn-flash'); setTimeout(() => el.classList.remove('rn-flash'), 2600);
+    if(pin){ pin.classList.add('pulse'); setTimeout(() => pin.classList.remove('pulse'), 3400); }
+  }
+  // Choosing a spot: the Notes window steps aside, a bar asks for a tap on the
+  // page, and the next tap inside the page body is taken (it does nothing else).
+  let picking = null;
+  function pickSpot(place, text){
+    picking = { place, text };
+    overlay.hidden = true;
+    if(fab) fab.hidden = true;
+    paintPins();
+    document.documentElement.classList.add('rn-picking');
+    const bar = document.createElement('div');
+    bar.className = 'rn-pickbar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>Tap the part of the page your note is about</span><button type="button">Cancel</button>';
+    document.body.appendChild(bar);
+    const pb = document.getElementById('pageBody');
+    let hov = null;
+    const inPage = t => pb && t && t !== pb && pb.contains(t) && !t.closest('.rn-pin');
+    const over = e => { if(hov) hov.classList.remove('rn-pickhover'); hov = inPage(e.target) ? e.target : null; if(hov) hov.classList.add('rn-pickhover'); };
+    const block = e => { if(bar.contains(e.target)) return; e.preventDefault(); e.stopPropagation(); };
+    const done = sp => {
+      if(hov) hov.classList.remove('rn-pickhover');
+      document.removeEventListener('mouseover', over, true);
+      ['mousedown', 'pointerdown', 'mouseup', 'pointerup'].forEach(ev => document.removeEventListener(ev, block, true));
+      document.removeEventListener('click', pick, true);
+      document.removeEventListener('keydown', key, true);
+      document.documentElement.classList.remove('rn-picking');
+      bar.remove(); picking = null;
+      stepNotes(place, { text, spot: sp });
+    };
+    const pick = e => {
+      if(bar.contains(e.target)) return;
+      e.preventDefault(); e.stopPropagation();
+      if(!pb || !pb.contains(e.target) || e.target.closest('.rn-pin')) return;
+      done(makeSpot(e.target === pb ? pb.firstElementChild || pb : e.target, e.clientX, e.clientY));
+    };
+    const key = e => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done(null); } };
+    bar.querySelector('button').onclick = () => done(null);
+    document.addEventListener('mouseover', over, true);
+    ['mousedown', 'pointerdown', 'mouseup', 'pointerup'].forEach(ev => document.addEventListener(ev, block, true));
+    document.addEventListener('click', pick, true);
+    document.addEventListener('keydown', key, true);
+  }
+  async function stepNotes(place, draft, focusId, msg){
+    draft = draft || {};
     const back = () => stepNotes(place);
     const mine = notes.filter(n => onPage(n, place));
     step({
@@ -5554,13 +5785,22 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
              ${mine.length ? `<ul class="rn-list">${mine.map(noteHTML).join('')}</ul>` : '<p class="rn-empty">No notes on this page yet.</p>'}
              <label for="rnBody">Add a note</label>
              <textarea id="rnBody" maxlength="5000" placeholder="What should change on this page?"></textarea>
+             <div class="rn-spot">${draft.spot
+               ? `<div class="rn-spot-on"><span>📍 Pinned to <span id="rnSpotLabel"></span></span><button type="button" class="cloud-link" id="rnPick">Change</button><button type="button" class="cloud-link" id="rnUnpin">Remove pin</button></div>`
+               : `<button type="button" class="cc-alt" id="rnPick" style="margin:0">📍 Point to a spot on the page</button><p class="confirm-text confirm-tip">Optional. Tap the exact part of the page your note is about.</p>`}</div>
              <button type="button" class="cc-alt" id="rnAll">${isAdmin ? 'See all notes' : 'See all my notes'}</button>
              ${isAdmin ? '' : '<button type="button" class="cc-alt" id="rnHow">How notes work</button>'}`,
       primary: 'Save note', working: 'Saving…', secondary: 'Close',
       isReady: () => val('rnBody').trim().length > 0,
       onPrimary: async () => {
-        await api('/rest/v1/review_notes', { method: 'POST', prefer: 'return=minimal',
-          body: { page_key: place.key, page_label: place.label, journal_page: place.journal, body: val('rnBody').trim() } });
+        const row = { page_key: place.key, page_label: place.label, journal_page: place.journal, body: val('rnBody').trim() };
+        if(draft.spot) row.spot = draft.spot;
+        try { await api('/rest/v1/review_notes', { method: 'POST', prefer: 'return=minimal', body: row }); }
+        catch(e){                                   // before supabase-setup-12.sql there is no spot column: keep the note
+          if(!(row.spot && e.status === 400 && /spot/i.test(e.message || ''))) throw e;
+          console.warn('Note saved without its spot: run supabase-setup-12.sql');
+          delete row.spot; await api('/rest/v1/review_notes', { method: 'POST', prefer: 'return=minimal', body: row });
+        }
         await loadNotes(); back();
       },
       after: () => {
@@ -5568,7 +5808,15 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
         card.querySelector('#rnAll').onclick = () => stepAllNotes();
         const how = card.querySelector('#rnHow'); if(how) how.onclick = () => stepRnIntro(back);
         wireNoteActs(back);
-        const t = card.querySelector('#rnBody'); if(t) setTimeout(() => t.focus(), 40);
+        const t = card.querySelector('#rnBody');
+        if(draft.text){ t.value = draft.text; t.dispatchEvent(new Event('input', { bubbles: true })); }
+        const lab = card.querySelector('#rnSpotLabel'); if(lab) lab.textContent = spotLabel(draft.spot);
+        card.querySelector('#rnPick').onclick = () => pickSpot(place, t.value);
+        const un = card.querySelector('#rnUnpin'); if(un) un.onclick = () => stepNotes(place, { text: t.value });
+        if(msg) err(msg);
+        const f = focusId && card.querySelector(`.rn-note[data-note="${CSS.escape(focusId)}"]`);
+        if(f){ f.scrollIntoView({ block: 'nearest' }); f.classList.add('rn-flash'); setTimeout(() => f.classList.remove('rn-flash'), 2400); }
+        else if(t) setTimeout(() => t.focus(), 40);
       },
     });
   }
