@@ -3331,7 +3331,14 @@ body.has-marked .mark-hint{ opacity:0; }
 [data-view="home"] .stage{ display:none; }
 [data-view="reading"] .home-stage,
 [data-view="cards"] .home-stage,
-[data-view="log"] .home-stage{ display:none; }
+[data-view="log"] .home-stage,
+[data-view="books"] .home-stage{ display:none; }
+[data-view="books"] .corner,
+[data-view="books"] .top-turn,
+[data-view="books"] .mark-btn,
+[data-view="books"] .mark-hint,
+[data-view="books"] .mark-visit,
+[data-view="books"] .page-count{ display:none; }
 [data-view="log"] .corner,
 [data-view="log"] .top-turn,
 [data-view="log"] .mark-btn,
@@ -3561,6 +3568,37 @@ body{ height:auto; min-height:100%; }
 .sc-e-t2{ display:block; font-family:'Karla',sans-serif; font-size:12.5px;
   color:var(--ink-soft); margin-top:3px; line-height:1.45; }
 .sc-e-ch{ flex:none; color:var(--ink-faint); font-size:17px; }
+
+/* Book Recommendations (Alexis, Dec 2026) */
+.home-page > .bk-entry{ grid-column:1 / -1; }
+.bk-nav{ margin-top:10px; border-top:1px solid var(--card-line); padding-top:12px; }
+.bk-nav-ic{ background:#7C9682; display:inline-flex; align-items:center; justify-content:center; color:#fff; }
+.bk-nav-ic svg{ width:14px; height:14px; }
+.bk-list{ margin-top:6px; }
+.bk-item{ display:flex; gap:14px; align-items:flex-start;
+  padding:16px 0; border-bottom:1px solid var(--card-line); }
+.bk-item:last-child{ border-bottom:none; }
+.bk-ic{ flex:none; width:36px; height:36px; border-radius:10px;
+  background:rgba(var(--accent-rgb) / 14%); color:var(--accent-part);
+  display:flex; align-items:center; justify-content:center; }
+.bk-tx{ flex:1; min-width:0; }
+.bk-cover-link{ flex:none; display:block; border:none; }
+.bk-cover{ flex:none; display:block; width:96px; height:auto; border-radius:4px;
+  box-shadow:0 2px 10px rgba(34,29,20,0.16); }
+.bk-item.has-cover{ gap:20px; padding:20px 0; }
+.bk-buy{ display:inline-block; margin-top:10px; font-family:'Karla',sans-serif; font-size:13.5px; font-weight:600;
+  color:var(--accent-part); text-decoration:none; padding:5px 13px; border-radius:999px;
+  border:1px solid rgba(var(--accent-rgb) / 40%); }
+.bk-buy:hover{ background:rgba(var(--accent-rgb) / 10%); }
+.bk-sub{ font-family:'Karla',sans-serif; font-size:15px; line-height:1.45; color:var(--ink-body); margin-top:4px; }
+@media (max-width:520px){ .bk-cover{ width:76px; } .bk-item.has-cover{ gap:14px; } }
+.bk-title{ display:inline; font-family:'Delius',cursive; font-size:19px; line-height:1.35;
+  color:var(--accent-part); text-decoration:none; }
+a.bk-title{ border-bottom:1px solid rgba(var(--accent-rgb) / 40%); }
+a.bk-title:hover{ border-bottom-color:var(--accent-part); }
+.bk-author{ font-family:'Karla',sans-serif; font-size:14.5px; color:var(--ink-soft); margin-top:4px; }
+.bk-note{ font-family:'Karla',sans-serif; font-style:italic; font-size:15px; line-height:1.55;
+  color:var(--ink-body); margin-top:6px; }
 
 .sc-pull{
   background:rgba(var(--accent-rgb) / 8%);
@@ -4032,6 +4070,7 @@ html[data-theme="dark"] .contents-tab{ background:var(--paper); color:var(--ink-
 .scp-dot.on{ background:var(--accent-part); }
 [data-view="cards"] .sc-add{ margin-top:14px; }
 [data-view="cards"] .breadcrumb{ display:none; }
+[data-view="books"] .breadcrumb{ display:none; }
 .sc-staterow{ margin-bottom:14px; }
 .sc-card:has(.sc-del){ padding-top:34px; }
 .scp-exlab{ margin:26px 0 8px; text-align:center; }
