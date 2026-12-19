@@ -6267,7 +6267,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   let prFab = null;
   function paintPrFab(){
     if(!prFab) return;
-    prFab.hidden = !notePlace() || !overlay.hidden || (typeof tourActive !== 'undefined' && tourActive);
+    prFab.hidden = !notePlace() || !overlay.hidden || (typeof tourActive !== 'undefined' && tourActive && !window.tourShowReport);
   }
   function startReports(){
     prFab = document.createElement('button');
