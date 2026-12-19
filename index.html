@@ -190,6 +190,7 @@ body{
   font-family:'Nunito Sans',sans-serif; font-size:12px; color:#a0987f;
   cursor:pointer;
 }
+.pause-welcome .pause-remember{ display:none; }   /* the welcome isn't a reminder */
 .pause-remember input{ accent-color:var(--accent-part); cursor:pointer; }
 @media (max-width:560px){
   .pause-card{ padding:30px 24px 24px; }
@@ -3599,7 +3600,6 @@ body{ height:auto; min-height:100%; }
 .sc-e-ch{ flex:none; color:var(--ink-faint); font-size:17px; }
 
 /* Book Recommendations (Alexis, Dec 2026) */
-.home-page > .bk-entry{ grid-column:1 / -1; }
 .bk-nav{ margin-top:10px; border-top:1px solid var(--card-line); padding-top:12px; }
 .bk-nav-ic{ background:#7C9682; display:inline-flex; align-items:center; justify-content:center; color:#fff; }
 .bk-nav-ic svg{ width:14px; height:14px; }
@@ -4066,7 +4066,7 @@ html[data-theme="dark"] .home-page > .save-bar > .marks .marks-cap, html[data-th
 }
 @media (min-width:1280px){ .home-page > .save-bar{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
 /* Practice reminder box (gate.js): beside Your account and the bookmarks */
-@media (min-width:700px){ .home-page > .save-bar > .rm-box{ grid-column:auto; } }
+@media (min-width:700px){ .home-page > .save-bar > .rm-box, .home-page > .save-bar > .rm-col{ grid-column:auto; } }
 @media (max-width:699px){ .home-page{ padding:0 10px; } }
 @media (min-width:700px){
   .home-wrap{ max-width:1500px; padding-left:28px; padding-right:28px; box-sizing:border-box; }
@@ -4140,6 +4140,34 @@ html[data-theme="dark"] .contents-tab{ background:var(--paper); color:var(--ink-
   background:rgba(var(--accent-rgb) / 25%); }
 .scp-dot.on{ background:var(--accent-part); }
 [data-view="cards"] .sc-add{ margin-top:14px; }
+/* all the cards on one page, folding open in place (Alexis, Dec 2026, option A) */
+.sc-folds{ display:flex; flex-direction:column; gap:10px; margin:6px 0 4px; }
+.sc-fold-h{ display:flex; align-items:center; gap:14px; width:100%; text-align:left; cursor:pointer;
+  background:rgba(var(--accent-rgb) / 5%); border:1px solid rgba(var(--accent-rgb) / 28%); border-radius:14px;
+  padding:13px 16px; font-family:inherit; color:inherit; }
+.sc-fold-h:hover{ background:rgba(var(--accent-rgb) / 10%); }
+.sc-fold-num{ flex:none; width:30px; height:30px; border-radius:50%; background:rgba(var(--accent-rgb) / 14%);
+  color:var(--accent-part); font-family:'Nunito Sans',sans-serif; font-weight:700; font-size:14px;
+  display:flex; align-items:center; justify-content:center; }
+.sc-fold-t{ flex:1; min-width:0; }
+.sc-fold-name{ display:block; font-family:'Delius',cursive; font-size:19px; color:var(--accent-part); overflow-wrap:anywhere; }
+.sc-fold-name.empty{ color:var(--ink-faint); font-style:italic; }
+.sc-fold-sub{ display:block; font-size:13.5px; color:var(--ink-faint); margin-top:2px; overflow-wrap:anywhere; }
+.sc-fold-from{ color:#A98A6E; }
+.sc-fold-to{ color:var(--accent-part); font-weight:600; }
+.sc-fold-ch{ flex:none; color:var(--ink-faint); font-size:22px; line-height:1; transition:transform .2s; }
+.sc-fold.open .sc-fold-h{ border-radius:14px 14px 0 0; background:rgba(var(--accent-rgb) / 12%); }
+.sc-fold.open .sc-fold-ch{ transform:rotate(90deg); }
+.sc-fold-b{ border:1px solid rgba(var(--accent-rgb) / 28%); border-top:0; border-radius:0 0 14px 14px; padding:14px 12px 2px; }
+.sc-fold-b .sc-card{ margin-bottom:12px; }
+.sc-fold.open .sc-fold-h{ cursor:default; }
+.sc-fold.open .sc-fold-ch{ cursor:pointer; padding:4px 8px; margin:-4px -8px; border:0; background:none; font-family:inherit; border-radius:8px; }
+.sc-fold.open .sc-fold-ch:hover{ background:rgba(var(--accent-rgb) / 12%); }
+.sc-namefield{ display:block; padding:1px 2px 4px; outline:none; cursor:text;
+  border-bottom:1px dashed rgba(var(--accent-rgb) / 35%); }
+.sc-namefield:focus{ border-bottom-style:solid; border-bottom-color:var(--accent-part); }
+.sc-namefield:empty::before{ content:attr(data-placeholder); color:var(--ink-faint); opacity:0.8; font-style:italic; }
+body.viewing-old .sc-copy{ display:none !important; }
 [data-view="cards"] .breadcrumb{ display:none; }
 [data-view="books"] .breadcrumb{ display:none; }
 .sc-staterow{ margin-bottom:14px; }
@@ -4149,7 +4177,11 @@ html[data-theme="dark"] .contents-tab{ background:var(--paper); color:var(--ink-
 /* states shared by reviewers, under the example (one column: the new state only) */
 .sc-sharedlist{ display:grid; gap:14px; }
 @media (min-width:760px){ .sc-sharedlist{ grid-template-columns:1fr 1fr; } }
-.sc-sharedwrap{ position:relative; }
+.sc-sharedwrap{ position:relative; display:flex; flex-direction:column; gap:8px; }
+.sc-sharedwrap .sc-shared{ flex:1; height:auto; }
+.sc-copy{ align-self:flex-start; background:none; border:1px solid rgba(var(--accent-rgb) / 45%); color:var(--accent-part);
+  border-radius:999px; font-family:inherit; font-size:14px; font-weight:600; padding:6px 14px; cursor:pointer; }
+.sc-copy:hover{ background:rgba(var(--accent-rgb) / 9%); }
 .sc-shared{ height:100%; box-sizing:border-box; }
 .sc-shared .sc-cols{ margin-bottom:8px; }
 .sc-shared .sc-col{ flex:1; }
@@ -6517,8 +6549,15 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   function paintReminderBox(bar){
     let rb = bar.querySelector('.rm-box');
     if(!rb){ rb = document.createElement('div'); rb.className = 'rm-box'; }
+    // the reminder and, under it, the journal's small links (Book
+    // Recommendations, SIBAM Vocabulary) share one column (Alexis, Dec 2026)
+    let col = bar.querySelector('.rm-col');
+    if(!col){ col = document.createElement('div'); col.className = 'rm-col'; }
     const after = bar.querySelector('.marks') || bar.querySelector('.cloud-box');
-    if(after && after.nextSibling !== rb) after.after(rb);
+    if(after && after.nextSibling !== col) after.after(col);
+    if(rb.parentNode !== col) col.prepend(rb);
+    const hx = bar.querySelector('.hx-links');
+    if(hx && hx.parentNode !== col) col.appendChild(hx);
     const r = rmGet();
     rb.innerHTML = `<p class="cb-head">${RM_BELL}Practice reminder</p>
       <p>${r ? `<span class="rm-when"></span><br>In your calendar.` : 'Add a repeating reminder to your calendar so you remember to practise.'}</p>
