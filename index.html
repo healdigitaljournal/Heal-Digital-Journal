@@ -6,6 +6,16 @@
 <meta name="color-scheme" content="light only">
 <meta name="robots" content="noindex, nofollow">
 <title>Discovery Journal</title>
+<!-- Home Screen (Alexis, Dec 2026): these files sit next to index.html on
+     gh-pages; made by tools/make-icons.py from site/. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="HEAL Journal">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FFFDFA">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gloria+Hallelujah&family=Delius&family=Karla:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+Infant:ital,wght@0,300;0,400;1,300;1,400&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,600;0,6..12,700&display=swap" rel="stylesheet">
 <style>
@@ -3943,6 +3953,30 @@ html[data-theme="dark"] .rn-go{ color:#9fc2a5; border-color:rgba(159,194,165,0.4
 html[data-theme="dark"] .rv-star{ color:#4a443a; }
 html[data-theme="dark"] .rv-star.on{ color:#c9a35a; }
 html[data-theme="dark"] .rn-fab .rn-count{ color:#3d5a42; }
+html[data-theme="dark"] .rm-box{ background:rgba(125,139,154,0.16); }
+html[data-theme="dark"] .rm-box p{ color:var(--ink-body); }
+html[data-theme="dark"] .rm-box .cb-head{ color:#a9b7c6; }
+html[data-theme="dark"] .rm-btn, html[data-theme="dark"] .rm-cal, html[data-theme="dark"] .rm-day span,
+html[data-theme="dark"] .rm-row input[type=time], html[data-theme="dark"] .rm-row select{ background:rgba(255,255,255,0.05); border-color:var(--line); color:var(--ink); }
+html[data-theme="dark"] .rm-cal small{ color:var(--ink-soft); }
+html[data-theme="dark"] .rm-cal:hover{ background:rgba(107,143,113,0.18); border-color:#6B8F71; }
+html[data-theme="dark"] .rm-day input:checked + span{ background:#6B8F71; border-color:#6B8F71; color:#fff; }
+html[data-theme="dark"] .rm-row input[type=time]{ color-scheme:dark; }
+html[data-theme="dark"] .hs-steps li, html[data-theme="dark"] .hs-app span{ color:var(--ink-body); }
+html[data-theme="dark"] .hs-other summary{ color:#9fc2a5; }
+html[data-theme="dark"] .hs-other h4{ color:var(--ink); }
+/* Tip lines in every window were the light-mode grey on the dark card (Dec 2026). */
+html[data-theme="dark"] .cloud-card .confirm-tip{ color:var(--ink-soft); }
+html[data-theme="dark"] .pr-fab{ background:var(--paper); color:var(--ink-soft); border-color:var(--line); box-shadow:0 3px 10px rgba(0,0,0,0.35); }
+html[data-theme="dark"] .pr-fab:hover{ color:#9fc2a5; border-color:rgba(159,194,165,0.45); }
+html[data-theme="dark"] .pr-where{ background:rgba(255,255,255,0.05); color:var(--ink-soft); }
+html[data-theme="dark"] .pr-where strong, html[data-theme="dark"] .pr-sum{ color:var(--ink); }
+html[data-theme="dark"] .pr-tag{ background:rgba(255,255,255,0.07); color:var(--ink-soft); }
+html[data-theme="dark"] .pr-tag.open{ background:rgba(201,138,90,0.2); color:#e2b48f; }
+html[data-theme="dark"] .pr-tag.fixed{ background:rgba(107,143,113,0.22); color:#9fc2a5; }
+html[data-theme="dark"] .sv-q{ color:var(--ink); }
+html[data-theme="dark"] .sv-opt{ background:rgba(255,255,255,0.04); border-color:var(--line); color:var(--ink); }
+html[data-theme="dark"] .sv-opt:has(input:checked){ background:rgba(107,143,113,0.22); border-color:#6B8F71; }
 html[data-theme="dark"] .somia-mark{ filter:invert(0.88) sepia(0.15); }
 html[data-theme="dark"] .home-fab{ border-color:rgba(159,194,165,0.45); }
 html[data-theme="dark"] .home-fab .hf-caption{ color:var(--ink); }
@@ -4011,6 +4045,8 @@ html[data-theme="dark"] .home-page > .save-bar > .marks .marks-cap, html[data-th
   .home-page > .save-bar > .nj-row, .home-page > .save-bar > .erase-btn{ justify-self:start; }
 }
 @media (min-width:1280px){ .home-page > .save-bar{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
+/* Practice reminder box (gate.js): beside Your account and the bookmarks */
+@media (min-width:700px){ .home-page > .save-bar > .rm-box{ grid-column:auto; } }
 @media (max-width:699px){ .home-page{ padding:0 10px; } }
 @media (min-width:700px){
   .home-wrap{ max-width:1500px; padding-left:28px; padding-right:28px; box-sizing:border-box; }
@@ -4401,7 +4437,8 @@ const CLOUD = {
   const JOURNALS    = 'somia-journals';   // earlier journals, one entry each ('j:' + id)
   const WHOLE = { cards: 'somia-state-cards', log: 'somia-practice-log',
                   marks: 'somia-journal-marks', place: 'somia-last-place', intro: 'somia-intro-seen',
-                  usage: 'somia-usage', shared: 'somia-state-shared', progress: 'somia-progress', display: 'somia-display' };
+                  usage: 'somia-usage', shared: 'somia-state-shared', progress: 'somia-progress', display: 'somia-display',
+                  reminder: 'somia-reminder' };
   const LEGACY = [ANSWERS, 'somia-state-cards', 'somia-practice-log', 'somia-journal-marks', 'somia-last-place'];
   const PASS_ITER = 600000, REC_ITER = 200000;
   const LOCK_MS = CLOUD.lockAfterMinutes * 60000;
@@ -4773,6 +4810,7 @@ const CLOUD = {
     document.body.appendChild(s);
     markActive();
     if(isAdmin || isReviewer) startNotes();
+    if(!isAdmin && !isReviewer) startReports();
     if(isReviewer && !isAdmin){ if(!ls.get(RN_INTRO_OFF())) stepRnIntro(); else maybeAskState(); }
     startUsage();
   }
@@ -4937,6 +4975,50 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .rn-fab .rn-count{ min-width:20px; padding:1px 6px; border-radius:999px; background:#fff; color:#56775c; font-size:12px; font-weight:700; text-align:center; }
 .rn-fab .rn-count:empty{ display:none; }
 .rn-where{ font-size:13px; color:#6b6356; margin:0 0 10px; }
+.pr-fab{ position:fixed; right:16px; bottom:16px; z-index:900; display:flex; align-items:center; gap:6px;
+  padding:8px 14px; background:#fffdf8; color:#5b564c; border:1px solid #d9d2c3; border-radius:999px; font-family:inherit; font-size:13.5px;
+  box-shadow:0 3px 10px rgba(34,29,20,0.14); cursor:pointer; }
+.pr-fab:hover{ border-color:#b9cdb9; color:#3d5a42; }
+.pr-fab svg{ width:15px; height:15px; flex:none; }
+.pr-fab[hidden]{ display:none; }
+@media (max-width:600px){ .pr-fab{ padding:9px; } .pr-fab .pr-word{ display:none; } }
+.pr-where{ margin:0 0 6px; padding:8px 12px; border-radius:8px; background:#f3f0e8; font-size:14px; color:#4a463d; }
+.pr-tag{ display:inline-block; padding:1px 9px; border-radius:999px; font-size:12px; background:#f3efe4; color:#6b6356; }
+.pr-tag.open{ background:#fbeee3; color:#9a5a2e; }
+.pr-tag.fixed{ background:#eef3ec; color:#3d5a42; }
+.pr-sum{ font-size:14px; color:#4a463d; margin:0 0 8px; }
+.pr-done{ opacity:.72; }
+.rm-box{ margin:0 0 14px; padding:12px 16px 14px; border-left:4px solid #7D8B9A; background:#F1F3F5; border-radius:6px; }
+.rm-box p{ margin:0; font-size:15px; line-height:1.5; color:#221D14; }
+.rm-box .cb-head{ font-size:12px; letter-spacing:0.1em; text-transform:uppercase; font-weight:700; color:#5d6b7a; margin-bottom:4px; display:flex; align-items:center; gap:7px; }
+.rm-box .cb-head svg{ width:14px; height:14px; flex:none; }
+.rm-box .rm-when{ font-weight:600; }
+.rm-btn{ display:inline-block; margin-top:10px; padding:9px 18px; background:#fff; color:#4f5d6b; border:1px solid #b9c3cd; border-radius:999px; font-family:inherit; font-size:14px; cursor:pointer; }
+.rm-btn:hover{ border-color:#7D8B9A; color:#3c4855; }
+.rm-days{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; margin:4px 0 4px; }
+.cloud-card label.rm-day{ position:relative; display:block; margin:0; cursor:pointer; }
+.rm-day input{ position:absolute; opacity:0; pointer-events:none; }
+.rm-day span{ display:block; padding:8px 0; font-weight:400; text-align:center; border:1px solid #d9d2c3; border-radius:999px; font-size:14px; color:#43403a; background:#fff; }
+.rm-day input:checked + span{ background:#6B8F71; border-color:#6B8F71; color:#fff; }
+.rm-day input:focus-visible + span{ outline:2px solid rgba(107,143,113,0.45); outline-offset:2px; }
+.rm-quick{ display:flex; gap:14px; margin:2px 0 6px; }
+.rm-quick .cloud-link{ font-size:13px; }
+.rm-row{ display:flex; gap:14px; flex-wrap:wrap; }
+.rm-row > div{ flex:1 1 140px; }
+.rm-row input[type=time], .rm-row select{ width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #d9d2c3; border-radius:8px; font-family:inherit; font-size:15px; background:#fff; color:#221D14; }
+.rm-cals{ display:grid; gap:10px; margin:14px 0 4px; }
+.rm-cal{ display:flex; align-items:center; gap:12px; width:100%; padding:12px 16px; border:1px solid #d9d2c3; border-radius:12px; background:#fff; font-family:inherit; font-size:15px; color:#2f2b24; cursor:pointer; text-align:left; }
+.rm-cal:hover{ border-color:#6B8F71; background:#F1F5F0; }
+.rm-cal small{ display:block; font-size:13px; color:#6b6356; }
+.rm-cal svg{ width:22px; height:22px; flex:none; color:#6B8F71; }
+.hs-app{ display:flex; align-items:center; gap:12px; margin:4px 0 12px; }
+.hs-app img{ width:56px; height:56px; border-radius:13px; box-shadow:0 1px 4px rgba(0,0,0,.18); flex:none; }
+.hs-app span{ font-size:14px; color:#4a4438; }
+.hs-steps{ margin:6px 0 10px; padding-left:22px; }
+.hs-steps li{ margin:6px 0; line-height:1.45; color:#2f2b24; }
+.hs-other{ margin-top:10px; font-size:14px; }
+.hs-other summary{ cursor:pointer; color:#4F6F55; font-weight:600; }
+.hs-other h4{ margin:12px 0 2px; font-size:14px; }
 .rn-list{ list-style:none; margin:10px 0 0; padding:0; max-height:min(42vh, 360px); overflow:auto; }
 .rn-note{ padding:10px 12px; margin-top:8px; border:1px solid #e4ddd0; border-left:4px solid #6B8F71; border-radius:8px; background:#fff; }
 .rn-note:first-child{ margin-top:0; }
@@ -6175,6 +6257,316 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
 
+  // ---- Report a problem (supabase-setup-14.sql, Alexis, Dec 2026; wording is
+  // Claude's draft). Readers (not reviewers, who have Notes, or admins) get a
+  // small button on reading pages and a link in Your account. Reports go to
+  // problem_reports, which only admins can read (Reported problems).
+  const PR_KINDS = [['wording', 'A typo or wording'], ['link', 'A link goes to the wrong place'], ['broken', 'Something does not work'], ['other', 'Something else']];
+  const PR_FLAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
+  const prMissing = e => !!e && (e.status === 404 || e.code === 'PGRST205' || e.code === '42P01');
+  let prFab = null;
+  function paintPrFab(){
+    if(!prFab) return;
+    prFab.hidden = !notePlace() || !overlay.hidden || (typeof tourActive !== 'undefined' && tourActive);
+  }
+  function startReports(){
+    prFab = document.createElement('button');
+    prFab.type = 'button'; prFab.className = 'pr-fab'; prFab.hidden = true;
+    prFab.setAttribute('aria-label', 'Report a problem on this page');
+    prFab.innerHTML = PR_FLAG + '<span class="pr-word">Report a problem</span>';
+    prFab.onclick = () => stepReport(notePlace());
+    document.body.appendChild(prFab);
+    const orig = window.render;
+    if(typeof orig === 'function') window.render = function(){ const r = orig.apply(this, arguments); paintPrFab(); return r; };
+    new MutationObserver(paintPrFab).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
+    setInterval(paintPrFab, 1500);   // the tour opening and closing
+    paintPrFab();
+  }
+  // a printed page number typed in Your account, turned into the same label as a page's
+  function prPlaceFor(num){
+    const p = findPage({ journal_page: num });
+    if(!p) return { key: null, journal: num, label: 'Page ' + num };
+    const mod = DATA[p.level][p.module], pt = mod.parts[p.part];
+    return { key: `L${p.level}M${p.module}P${p.part}p${p.page}`, journal: num,
+             label: `Level ${p.level} · Module ${modNum(p.level, p.module)} · ${mod.title} · ${pt.title} · page ${num}` };
+  }
+  function stepReport(place, keep){
+    keep = keep || {};
+    step({
+      title: 'Report a problem',
+      html: `<p class="confirm-text">Spotted a typo, a link that goes to the wrong place, or something that does not work? Tell us and we will look into it.</p>
+             ${place ? `<p class="pr-where">This page: <strong>${esc(place.label)}</strong></p>`
+                     : `<label for="prPage">Which page? (optional)</label>
+                        <input type="text" id="prPage" maxlength="20" inputmode="numeric" placeholder="The page number, for example 215" data-noenter value="${esc(keep.page || '')}">`}
+             <p class="sv-q">What kind of problem is it? (optional)</p>${svOpts('prKind', PR_KINDS)}
+             <label for="prBody">What is wrong?</label>
+             <textarea id="prBody" maxlength="3000" placeholder="For example: the link to page 200 opens page 199.">${esc(keep.body || '')}</textarea>
+             <p class="confirm-text confirm-tip">Somia will see your email address with your report, so we can follow up with you if needed.</p>`,
+      primary: 'Send report', working: 'Sending…', secondary: 'Cancel',
+      isReady: () => val('prBody').trim().length > 0,
+      onPrimary: async () => {
+        const typed = place ? '' : val('prPage').trim().replace(/^p(age|\.)?\s*/i, '');
+        const where = place || (typed ? prPlaceFor(typed) : null);
+        try {
+          await api('/rest/v1/problem_reports', { method: 'POST', prefer: 'return=minimal',
+            body: { journal_page: where ? where.journal : null, page_key: where ? where.key : null, page_label: where ? where.label : null,
+                    kind: svVal('prKind') || null, body: val('prBody').trim() } });
+        } catch(e){
+          if(prMissing(e)) throw friendly('Reporting is not switched on yet. Please contact Somia directly for now.', e);
+          throw e;
+        }
+        step({ title: 'Thank you', html: '<p class="confirm-text">Your report has been sent to Somia.</p>', primary: 'Close', onPrimary: async () => { overlay.hidden = true; } });
+      },
+      after: () => { if(keep.kind){ const r = card.querySelector(`input[name="prKind"][value="${keep.kind}"]`); if(r) r.checked = true; } },
+    });
+  }
+
+  // ---- reported problems (admins only): open ones first, newest first
+  async function stepProblems(showFixed){
+    waitStep('Reported problems', 'Loading reports…');
+    let list;
+    try { list = await api('/rest/v1/problem_reports?select=*&order=created_at.desc') || []; }
+    catch(e){
+      const msg = prMissing(e) ? 'Reporting is not switched on yet. Run supabase-setup-14.sql in Supabase (SQL Editor > New query > Run), then try again.'
+                : e.offline ? 'Could not connect. Check your internet connection.' : 'The reports could not be loaded.';
+      return step({ title: 'Reported problems', html: `<p class="confirm-text">${msg}</p>`, primary: 'Close', onPrimary: async () => { overlay.hidden = true; } });
+    }
+    const open = list.filter(r => r.status !== 'fixed'), fixed = list.filter(r => r.status === 'fixed');
+    const shown = showFixed ? open.concat(fixed) : open;
+    const kindOf = k => (PR_KINDS.find(x => x[0] === k) || [, ''])[1];
+    step({
+      title: 'Reported problems', wide: true,
+      html: `<p class="confirm-text confirm-tip" style="margin-top:0">Problems readers have reported. Only admins can see these.</p>
+             <p class="pr-sum">${list.length ? `<strong>${open.length}</strong> open · ${fixed.length} fixed` : 'No reports yet.'}</p>
+             ${fixed.length ? `<label class="rn-intro-off"><input type="checkbox" id="prShowFixed"${showFixed ? ' checked' : ''}> Show fixed reports too</label>` : ''}
+             ${shown.length ? `<ul class="rn-list">${shown.map(r => `<li class="rn-note${r.status === 'fixed' ? ' pr-done' : ''}">
+               <div class="rn-meta"><span class="pr-tag ${r.status === 'fixed' ? 'fixed' : 'open'}">${r.status === 'fixed' ? 'Fixed' + (r.fixed_at ? ' ' + esc(when(r.fixed_at)) : '') : 'Open'}</span>${r.kind ? `<span class="pr-tag">${esc(kindOf(r.kind))}</span>` : ''}<strong>${esc(r.email)}</strong><span>${esc(when(r.created_at))}</span></div>
+               ${r.page_label ? `<div class="rn-ghead"><span class="rn-glabel">${esc(r.page_label)}</span>${findPage(r) ? `<button type="button" class="rn-go" data-id="${esc(r.id)}">Go to page</button>` : ''}</div>` : ''}
+               <p class="rn-body">${esc(r.body)}</p>
+               <div class="rn-acts"><button type="button" class="cloud-link" data-fix="${esc(r.id)}" data-to="${r.status === 'fixed' ? 'open' : 'fixed'}">${r.status === 'fixed' ? 'Reopen' : 'Mark fixed'}</button>
+                 <button type="button" class="cloud-link warn" data-del="${esc(r.id)}">Delete</button></div></li>`).join('')}</ul>`
+               : (list.length ? '<p class="rn-empty">No open reports.</p>' : '')}`,
+      secondary: 'Close',
+      after: () => {
+        const sf = card.querySelector('#prShowFixed'); if(sf) sf.onchange = e => stepProblems(e.target.checked);
+        card.querySelectorAll('.rn-go').forEach(b => b.onclick = () => {
+          const r = list.find(x => x.id === b.dataset.id), p = r && findPage(r);
+          if(!p) return err('That page could not be found.');
+          state.level = p.level; state.module = p.module; state.part = p.part; state.page = p.page;
+          state.view = 'reading';
+          overlay.hidden = true;
+          render();
+          window.scrollTo(0, 0);
+        });
+        card.querySelectorAll('[data-fix]').forEach(b => b.onclick = async () => {
+          b.disabled = true;
+          try { await api('/rest/v1/problem_reports?id=eq.' + encodeURIComponent(b.dataset.fix), { method: 'PATCH', prefer: 'return=minimal', body: { status: b.dataset.to } }); stepProblems(showFixed); }
+          catch(e){ b.disabled = false; err(e.offline ? 'Could not connect. Check your internet connection and try again.' : 'That did not work. Please try again.'); }
+        });
+        card.querySelectorAll('[data-del]').forEach(b => b.onclick = () => step({
+          title: 'Delete this report?',
+          html: '<p class="confirm-text">It is removed for good.</p>',
+          primary: 'Delete', working: 'Deleting…', secondary: 'Cancel', warn: true,
+          onSecondary: () => stepProblems(showFixed),
+          onPrimary: async () => {
+            await api('/rest/v1/problem_reports?id=eq.' + encodeURIComponent(b.dataset.del), { method: 'DELETE', prefer: 'return=minimal' });
+            stepProblems(showFixed);
+          },
+        }));
+      },
+    });
+  }
+  // the open count on the admin's button in Your account
+  async function paintProblemCount(){
+    const b = document.getElementById('cloudProblems'); if(!b) return;
+    try { const l = await api('/rest/v1/problem_reports?select=id&status=eq.open') || [];
+          b.textContent = l.length ? `Reported problems (${l.length} open)` : 'Reported problems'; } catch(_){}
+  }
+
+  // ---- Practice reminder (Alexis, Dec 2026; wording is Claude's draft). The
+  // journal cannot send reminders itself (email only reaches the admin, and web
+  // pages cannot reliably notify), so the reader picks days, a time and a
+  // length, and the reminder goes into their own calendar: a .ics file (Apple
+  // Calendar, Outlook and most others) or Google Calendar. The choice is kept
+  // in their encrypted journal ('reminder'), so the box on the home page can say
+  // what they set, on every device. Changing it means making a new one; the old
+  // one is removed in the calendar.
+  const RM_DAYS = [['MO', 'Mon'], ['TU', 'Tue'], ['WE', 'Wed'], ['TH', 'Thu'], ['FR', 'Fri'], ['SA', 'Sat'], ['SU', 'Sun']];
+  const RM_LENGTHS = [5, 10, 15, 20, 30, 45, 60];
+  const RM_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+  const RM_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  const rmGet = () => { const r = jmem(WHOLE.reminder, null); return r && Array.isArray(r.days) && r.days.length && /^\d\d:\d\d$/.test(r.time) ? r : null; };
+  const rmTime = t => { const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+  const rmDaysText = days => days.length === 7 ? 'Every day'
+    : days.length === 5 && !days.includes('SA') && !days.includes('SU') ? 'Weekdays'
+    : days.length === 2 && days.includes('SA') && days.includes('SU') ? 'Weekends'
+    : RM_DAYS.filter(d => days.includes(d[0])).map(d => d[1]).join(', ');
+  const rmSummary = r => `${rmDaysText(r.days)} at ${rmTime(r.time)} (${r.mins} minutes)`;
+  const rmUrl = () => location.origin + location.pathname;
+  const RM_NAME = 'HEAL practice';
+  const rmDetails = () => 'Time for your HEAL practice. Open your Discovery Journal: ' + rmUrl();
+  // the first day on or after today that is one of the chosen days, at the chosen time
+  function rmStart(r){
+    const [h, m] = r.time.split(':').map(Number), js = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    const d = new Date(); d.setHours(h, m, 0, 0);
+    for(let i = 0; i < 8; i++){ if(r.days.includes(js[d.getDay()]) && (i > 0 || d > new Date())) return d; d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); }
+    return d;
+  }
+  const p2 = n => String(n).padStart(2, '0');
+  const rmLocal = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+  const rmRule = r => 'FREQ=WEEKLY;BYDAY=' + RM_DAYS.filter(d => r.days.includes(d[0])).map(d => d[0]).join(',');
+  function rmIcs(r){
+    const esc2 = t => String(t).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+    const now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const fold = l => { const out = []; while(l.length > 74){ out.push(l.slice(0, 74)); l = ' ' + l.slice(74); } out.push(l); return out.join('\r\n'); };
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Somia International//HEAL Discovery Journal//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VEVENT', 'UID:heal-practice-' + now.getTime() + '-' + Math.random().toString(36).slice(2, 8) + '@discovery-journal',
+      'DTSTAMP:' + stamp, 'DTSTART:' + rmLocal(rmStart(r)), 'DURATION:PT' + r.mins + 'M', 'RRULE:' + rmRule(r),
+      'SUMMARY:' + esc2(RM_NAME), 'DESCRIPTION:' + esc2(rmDetails()), 'URL:' + rmUrl(),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc2(RM_NAME), 'TRIGGER:PT0M', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  }
+  function rmGoogle(r){
+    const s = rmStart(r), e = new Date(s.getTime() + r.mins * 60000);
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: RM_NAME, details: rmDetails(), dates: rmLocal(s) + '/' + rmLocal(e), recur: 'RRULE:' + rmRule(r) });
+    try { q.set('ctz', Intl.DateTimeFormat().resolvedOptions().timeZone); } catch(_){}
+    return 'https://calendar.google.com/calendar/render?' + q.toString();
+  }
+  function rmSave(r){ mem.set(WHOLE.reminder, JSON.stringify(r)); window.cloudTouch('reminder'); }
+  function stepReminder(){
+    const was = rmGet() || { days: RM_DAYS.map(d => d[0]), time: '08:00', mins: 15 };
+    const pick = () => {
+      const days = [...card.querySelectorAll('input[name="rmDay"]:checked')].map(i => i.value);
+      return { days, time: val('rmTime') || '08:00', mins: +val('rmMins') || 15, set: Date.now() };
+    };
+    step({
+      title: 'Practice reminder',
+      html: `<p class="confirm-text">Choose when you would like to practise. The reminder goes into your own calendar, which will remind you at that time.</p>
+             <p class="sv-q" style="margin-top:6px">Which days?</p>
+             <div class="rm-days" role="group" aria-label="Days">${RM_DAYS.map(([v, t]) =>
+               `<label class="rm-day"><input type="checkbox" name="rmDay" value="${v}"${was.days.includes(v) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+             <div class="rm-quick"><button type="button" class="cloud-link" data-q="all">Every day</button><button type="button" class="cloud-link" data-q="wk">Weekdays</button><button type="button" class="cloud-link" data-q="we">Weekends</button></div>
+             <div class="rm-row"><div><label for="rmTime">What time?</label><input type="time" id="rmTime" value="${esc(was.time)}" data-noenter></div>
+               <div><label for="rmMins">For how long?</label><select id="rmMins">${RM_LENGTHS.map(n => `<option value="${n}"${n === was.mins ? ' selected' : ''}>${n} minutes</option>`).join('')}</select></div></div>
+             <p class="cc-err" id="rmNoDay" role="alert" hidden>Choose at least one day.</p>
+             <div class="rm-cals">
+               <button type="button" class="rm-cal" id="rmIcs">${RM_CAL}<span>Add to my calendar<small>iPhone, iPad, Mac, Outlook and most calendars</small></span></button>
+               <button type="button" class="rm-cal" id="rmGoogle">${RM_CAL}<span>Add to Google Calendar<small>Opens Google Calendar in a new tab</small></span></button>
+             </div>
+             ${rmGet() ? `<p class="confirm-text confirm-tip">Your reminder now: ${esc(rmSummary(rmGet()))}. Making a new one does not remove the old one: delete it in your calendar.</p>` : ''}`,
+      secondary: 'Close',
+      after: () => {
+        const sync = () => { const none = !pick().days.length; card.querySelector('#rmNoDay').hidden = !none;
+          card.querySelectorAll('.rm-cal').forEach(b => b.disabled = none); };
+        card.querySelectorAll('input[name="rmDay"]').forEach(i => i.onchange = sync);
+        card.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+          const want = { all: ['MO','TU','WE','TH','FR','SA','SU'], wk: ['MO','TU','WE','TH','FR'], we: ['SA','SU'] }[b.dataset.q];
+          card.querySelectorAll('input[name="rmDay"]').forEach(i => i.checked = want.includes(i.value)); sync(); });
+        const done = (r, how) => { rmSave(r); stepReminderDone(r, how); };
+        card.querySelector('#rmIcs').onclick = () => {
+          const r = pick(); if(!r.days.length) return;
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([rmIcs(r)], { type: 'text/calendar;charset=utf-8' }));
+          a.download = 'heal-practice-reminder.ics';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+          done(r, 'ics');
+        };
+        card.querySelector('#rmGoogle').onclick = () => {
+          const r = pick(); if(!r.days.length) return;
+          window.open(rmGoogle(r), '_blank', 'noopener');
+          done(r, 'google');
+        };
+        sync();
+      },
+    });
+  }
+  function stepReminderDone(r, how){
+    step({
+      title: 'Your reminder',
+      html: `<p class="confirm-text"><strong>${esc(rmSummary(r))}</strong></p>
+             <p class="confirm-text">${how === 'google'
+               ? 'Google Calendar has opened in a new tab. Choose Save there to add the reminder.'
+               : 'Your calendar should offer to add the reminder. If a file downloaded instead, open it to add the reminder to your calendar.'}</p>
+             <p class="confirm-text confirm-tip">To change or stop it later, edit or delete “${RM_NAME}” in your calendar.</p>`,
+      primary: 'Done', onPrimary: async () => { overlay.hidden = true; },
+      secondary: 'Back', onSecondary: () => stepReminder(),
+    });
+  }
+  function paintReminderBox(bar){
+    let rb = bar.querySelector('.rm-box');
+    if(!rb){ rb = document.createElement('div'); rb.className = 'rm-box'; }
+    const after = bar.querySelector('.marks') || bar.querySelector('.cloud-box');
+    if(after && after.nextSibling !== rb) after.after(rb);
+    const r = rmGet();
+    rb.innerHTML = `<p class="cb-head">${RM_BELL}Practice reminder</p>
+      <p>${r ? `<span class="rm-when"></span><br>In your calendar.` : 'Add a repeating reminder to your calendar so you remember to practise.'}</p>
+      <button type="button" class="rm-btn" id="rmOpen">${r ? 'Change reminder' : 'Set a reminder'}</button>`;
+    if(r) rb.querySelector('.rm-when').textContent = rmSummary(r);
+    rb.querySelector('#rmOpen').onclick = () => stepReminder();
+  }
+
+  // ---- Put the journal on the Home Screen (Alexis, Dec 2026; wording is
+  // Claude's draft). The icon and manifest sit next to index.html on gh-pages
+  // (site/, tools/make-icons.py). Android and desktop Chrome/Edge offer their
+  // own install prompt, which we keep and use; iPhone and iPad need the steps.
+  let hsPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); hsPrompt = e; });
+  window.addEventListener('appinstalled', () => { hsPrompt = null; if(window.cloudPaintPanel) window.cloudPaintPanel(); });
+  function hsInstalled(){
+    try { if(matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches) return true; } catch(_){}
+    return navigator.standalone === true;
+  }
+  function hsDevice(){
+    const ua = navigator.userAgent || '';
+    if(/iPhone|iPod/.test(ua)) return 'iphone';
+    if(/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ipad';
+    if(/Android/.test(ua)) return 'android';
+    return 'computer';
+  }
+  const HS_SHARE = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
+  function hsSteps(dev){
+    if(dev === 'iphone' || dev === 'ipad') return `<ol class="hs-steps">
+        <li>Open the journal in <strong>Safari</strong> (Chrome and Edge work too).</li>
+        <li>Tap the <strong>Share</strong> button ${HS_SHARE}. If you do not see it, tap <strong>•••</strong> first.</li>
+        <li>Tap <strong>Add to Home Screen</strong>. You may need to scroll down or tap <strong>More</strong> to find it.</li>
+        <li>If you see <strong>Open as Web App</strong>, leave it on. Tap <strong>Add</strong>.</li>
+      </ol>
+      <p class="confirm-text confirm-tip">The first time you open it from your Home Screen, sign in once more with your email and password. Your answers will all be there.</p>`;
+    if(dev === 'android') return `<ol class="hs-steps">
+        <li>Open the journal in <strong>Chrome</strong>.</li>
+        <li>Tap the <strong>⋮</strong> menu at the top right.</li>
+        <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>, then <strong>Install</strong> or <strong>Add</strong>.</li>
+      </ol>
+      <p class="confirm-text confirm-tip">In other browsers, look for <strong>Add to Home screen</strong> in the menu.</p>`;
+    return `<p class="confirm-text">Open the journal on your phone or tablet and choose <strong>Put the journal on your Home Screen</strong> in Your account. The steps for that device will be there.</p>
+      <p class="confirm-text confirm-tip">On a computer, Chrome and Edge can also add the journal as an app: look for the install icon at the right of the address bar.</p>`;
+  }
+  function stepHomeScreen(){
+    const dev = hsDevice();
+    const where = { iphone: 'iPhone', ipad: 'iPad', android: 'Android phone or tablet', computer: 'computer' }[dev];
+    const others = ['iphone', 'android', 'computer'].filter(d => d !== dev && !(dev === 'ipad' && d === 'iphone'));
+    const label = { iphone: 'iPhone or iPad', android: 'Android', computer: 'Computer' };
+    step({
+      title: 'Put the journal on your Home Screen',
+      html: `<div class="hs-app"><img src="apple-touch-icon.png" alt="" onerror="this.remove()"><span>Add <strong>HEAL Journal</strong> to your Home Screen and open it with one tap, like an app.</span></div>
+             ${hsPrompt ? `<button type="button" class="rm-cal" id="hsInstall">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>'}<span>Add HEAL Journal to this ${dev === 'computer' ? 'computer' : 'device'}<small>Your browser will ask you to confirm</small></span></button>
+             <p class="confirm-text confirm-tip" style="margin-top:12px">Or do it yourself:</p>` : `<p class="sv-q" style="margin-top:2px">On this ${where}</p>`}
+             ${hsSteps(dev)}
+             <details class="hs-other"><summary>Steps for another device</summary>
+               ${others.map(d => `<h4>${label[d]}</h4>${hsSteps(d)}`).join('')}
+             </details>`,
+      secondary: 'Close',
+      after: () => {
+        const b = card.querySelector('#hsInstall');
+        if(b) b.onclick = async () => {
+          const p = hsPrompt; if(!p) return;
+          try { p.prompt(); const c = await p.userChoice; if(c && c.outcome === 'accepted'){ hsPrompt = null; overlay.hidden = true; } } catch(_){}
+        };
+      },
+    });
+  }
+
   // ---- the panel in the save area
   function statusLine(){
     if(status === 'offline') return ['off', 'Offline. Your writing is kept safely on this device and will be saved to your account when you are back online.'];
@@ -6229,9 +6621,12 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReaders">Manage readers</button>' : ''}
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReviewers">Manage reviewers</button>' : ''}
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReviews">Reader reviews</button>' : ''}
+      ${isAdmin ? '<button type="button" class="cloud-main" id="cloudProblems">Reported problems</button>' : ''}
       ${isAdmin ? '<p class="cb-usage" id="cloudUsage" hidden></p>' : ''}
       <div class="cloud-links">
         ${isAdmin ? '' : '<button type="button" class="cloud-link" id="cloudReview">Leave a review</button>'}
+        ${isAdmin || isReviewer ? '' : '<button type="button" class="cloud-link" id="cloudReport">Report a problem</button>'}
+        ${hsInstalled() ? '' : '<button type="button" class="cloud-link" id="cloudHome">Put the journal on your Home Screen</button>'}
         <button type="button" class="cloud-link" id="cloudLock">Lock now</button>
         <button type="button" class="cloud-link" id="cloudPass">Change password</button>
         <button type="button" class="cloud-link" id="cloudOut">Sign out of this device</button>
@@ -6239,15 +6634,19 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       </div>`;
     box.querySelector('strong').textContent = session.user.email;
     box.querySelector('#cloudLock').onclick = lock;
+    if(!hsInstalled()) box.querySelector('#cloudHome').onclick = stepHomeScreen;
     box.querySelector('#cloudPass').onclick = stepChangePass;
     box.querySelector('#cloudOut').onclick = stepSignOut;
     box.querySelector('#cloudDel').onclick = stepDelete;
     if(isAdmin) box.querySelector('#cloudReaders').onclick = () => stepReaders();
     if(isAdmin) box.querySelector('#cloudReviewers').onclick = () => stepReviewers();
     if(isAdmin) box.querySelector('#cloudReviews').onclick = () => stepReviews();
+    if(isAdmin){ box.querySelector('#cloudProblems').onclick = () => stepProblems(false); paintProblemCount(); }
+    if(!isAdmin && !isReviewer) box.querySelector('#cloudReport').onclick = () => stepReport(notePlace());
     if(isAdmin) paintUsageTotal();
     if(!isAdmin) box.querySelector('#cloudReview').onclick = () => stepReview(false);
     if(isAdmin || isReviewer) box.querySelector('#cloudNotes').onclick = () => stepAllNotes();
+    paintReminderBox(bar);
     paintStatus();
   };
   setInterval(paintStatus, 30000);
