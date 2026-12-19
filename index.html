@@ -4678,6 +4678,7 @@ const CLOUD = {
   window.cloudSharedStates = () => api('/rest/v1/shared_states?select=id,state,language,breath,posture,mood,visual&order=shared_on.desc,id');
   window.cloudRemoveSharedState = id => api('/rest/v1/shared_states?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
   window.cloudIsAdmin = () => !!isAdmin;
+  window.cloudIsReviewer = () => !!isReviewer;
   window.cloudTouch = function(id){
     if(!dek) return;
     meta[id] = Date.now();
