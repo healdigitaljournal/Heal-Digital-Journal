@@ -4490,7 +4490,8 @@ const CLOUD = {
   const WHOLE = { cards: 'somia-state-cards', log: 'somia-practice-log',
                   marks: 'somia-journal-marks', place: 'somia-last-place', intro: 'somia-intro-seen',
                   usage: 'somia-usage', shared: 'somia-state-shared', progress: 'somia-progress', display: 'somia-display',
-                  reminder: 'somia-reminder' };
+                  reminder: 'somia-reminder', mystates: 'somia-my-states',
+                  signup: 'somia-signup', stateasked: 'somia-state-asked' };
   const LEGACY = [ANSWERS, 'somia-state-cards', 'somia-practice-log', 'somia-journal-marks', 'somia-last-place'];
   const PASS_ITER = 600000, REC_ITER = 200000;
   const LOCK_MS = CLOUD.lockAfterMinutes * 60000;
@@ -4675,7 +4676,13 @@ const CLOUD = {
   function setStatus(s){ status = s; paintStatus(); }
 
   // Shared states for the State Cards page (see stepShareState). Admins may remove one.
-  window.cloudSharedStates = () => api('/rest/v1/shared_states?select=id,state,language,breath,posture,mood,visual&order=shared_on.desc,id');
+  // Since supabase-setup-15.sql a state shows only once an admin approves it;
+  // before that is run there is no status column, so the old list is used.
+  window.cloudSharedStates = async () => {
+    const q = '/rest/v1/shared_states?select=id,state,language,breath,posture,mood,visual&order=shared_on.desc,id';
+    try { return await api(q + '&status=eq.approved'); }
+    catch(e){ if(e.status === 400 && /status/.test(e.message || '')) return api(q); throw e; }
+  };
   window.cloudRemoveSharedState = id => api('/rest/v1/shared_states?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
   window.cloudIsAdmin = () => !!isAdmin;
   window.cloudIsReviewer = () => !!isReviewer;
@@ -4830,6 +4837,49 @@ const CLOUD = {
     }
   }
 
+  // Two questions for people creating their journal (Alexis, Dec 2026): asked
+  // once, before the journal opens, and they must be answered (no Skip, and the
+  // window cannot be closed). Not asked of accounts that already existed. The
+  // answers are kept in the person's own encrypted journal ('signup'), where
+  // they decide whether to ask them to share a state, and are added to an
+  // anonymous tally (supabase-setup-16.sql): counts only, nothing about who.
+  let newJournal = false;
+  const SIGNUP_Q = [
+    ['suLong', 'long', 'How long have you been part of HEAL?',
+      [['start', 'Just starting'], ['u6', 'Under 6 months'], ['6to12', '6–12 months'], ['1to2', '1–2 years'], ['o2', 'Over 2 years']]],
+    ['suFar', 'far', 'How far have you made it in the journal?',
+      [['none', "Haven't started"], ['l1part', 'Partway through Level 1'], ['l1done', 'Finished Level 1'], ['l2part', 'Partway through Level 2'], ['l2done', 'Finished Level 2']]],
+  ];
+  function askSignup(){
+    busy = false;   // asked while the recovery-code step is still finishing
+    const pick = id => { const r = card.querySelector(`input[name="${id}"]:checked`); return r ? r.value : ''; };
+    return new Promise(resolve => {
+      step({
+        title: 'Welcome to the journal',
+        html: `<p class="confirm-text">Two quick questions before you begin.</p>` +
+          SIGNUP_Q.map(([id, , q, ch]) => `<p class="su-q" id="${id}">${q}</p><div class="su-ch" role="radiogroup" aria-labelledby="${id}">` +
+            ch.map(([v, lab]) => `<label><input type="radio" name="${id}" value="${v}" data-noenter><span>${lab}</span></label>`).join('') + `</div>`).join('') +
+          `<p class="confirm-text confirm-tip" style="margin-top:14px">Your answers are only counted, anonymously. No one, including Somia, can see who answered what.</p>`,
+        primary: 'Continue',
+        isReady: () => !!(pick('suLong') && pick('suFar')),
+        onPrimary: async () => {
+          mem.set(WHOLE.signup, JSON.stringify({ long: pick('suLong'), far: pick('suFar'), sent: false }));
+          window.cloudTouch('signup');
+          resolve();
+        },
+      });
+    });
+  }
+  // add the answers to the tally once; tried again on each opening until it works
+  async function sendSignup(){
+    const s = jmem(WHOLE.signup, null);
+    if(!s || s.sent || isAdmin) return;
+    try {
+      await api('/rest/v1/rpc/add_signup', { method: 'POST', body: { how_long: s.long, how_far: s.far } });
+      mem.set(WHOLE.signup, JSON.stringify({ ...s, sent: true })); window.cloudTouch('signup');
+    } catch(_){}
+  }
+
   async function openJournal(rawKey){
     dek = await importDek(rawKey);
     rawKey.fill(0);
@@ -4850,7 +4900,10 @@ const CLOUD = {
     // one more opening for the total (supabase-setup-7.sql): a count only, nothing about who; admins are not counted
     if(!isAdmin) api('/rest/v1/rpc/add_login', { method: 'POST', body: {} }).catch(() => {});
     if(LEGACY.some(k => ls.get(k) != null)) await askLegacy();
+    if(newJournal && !isAdmin) await askSignup();
+    newJournal = false;
     launch(src);
+    sendSignup();
   }
 
   function launch(src){
@@ -4864,7 +4917,8 @@ const CLOUD = {
     markActive();
     if(isAdmin || isReviewer) startNotes();
     if(!isAdmin && !isReviewer) startReports();
-    if(isReviewer && !isAdmin){ if(!ls.get(RN_INTRO_OFF())) stepRnIntro(); else maybeAskState(); }
+    if(isReviewer && !isAdmin && !ls.get(RN_INTRO_OFF())) stepRnIntro();
+    startStateShare();
     startUsage();
   }
 
@@ -5023,6 +5077,19 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .rn-intro li::before{ content:''; position:absolute; left:3px; top:0.62em; width:6px; height:6px; border-radius:50%; background:#6B8F71; }
 .st-box{ min-height:64px; }
 .st-anon{ margin-top:-2px; font-weight:700; }
+.su-q{ font-weight:700; font-size:15px; margin:14px 0 8px; }
+.su-ch{ display:flex; flex-wrap:wrap; gap:7px; }
+.su-ch label{ position:relative; margin:0; cursor:pointer; }
+.su-ch input{ position:absolute; opacity:0; width:1px; height:1px; }
+.su-ch span{ display:inline-block; border:1px solid #cfd9cf; border-radius:999px; padding:6px 12px; font-size:14px; background:#fff; color:#2f2a22; font-weight:400; }
+.su-ch input:checked + span{ background:#6B8F71; border-color:#6B8F71; color:#fff; }
+.su-ch input:focus-visible + span{ outline:2px solid #6B8F71; outline-offset:2px; }
+html[data-theme="dark"] .su-ch span{ background:transparent; border-color:rgba(159,194,165,0.45); color:var(--ink, #ece6da); }
+html[data-theme="dark"] .su-ch input:checked + span{ background:#6B8F71; border-color:#6B8F71; color:#fff; }
+.sc-sharebox{ margin:12px 0 4px; }
+.sc-sharebtn{ border:1px solid #6B8F71; color:#3d5a42; background:#f1f6f0; border-radius:999px; padding:7px 14px; font-family:inherit; font-size:14px; cursor:pointer; }
+.sc-sharebtn:hover{ background:#e3ede2; }
+html[data-theme="dark"] .sc-sharebtn{ background:rgba(140,190,145,0.14); color:#b5d6b8; border-color:rgba(159,194,165,0.55); }
 .rn-welcome-fb{ margin:2px 0 14px; padding:10px 14px; border-left:4px solid #6B8F71; border-radius:6px; background:#eef3ec; font-size:15px; line-height:1.55; color:#2f4733; }
 .cloud-box p.cb-usage{ margin:14px 0 6px; }
 .rn-intro-off{ display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0 2px; cursor:pointer; }
@@ -5043,6 +5110,32 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
 .pr-sum{ font-size:14px; color:#4a463d; margin:0 0 8px; }
 .pr-done{ opacity:.72; }
 .rm-box{ margin:0 0 14px; padding:12px 16px 14px; border-left:4px solid #7D8B9A; background:#F1F3F5; border-radius:6px; }
+.ms-box{ margin:0 0 14px; padding:12px 16px 14px; border-left:4px solid #6B8F71; background:#F0F4EF; border-radius:6px; box-sizing:border-box; }
+.ms-box .cb-head{ font-size:12px; letter-spacing:0.1em; text-transform:uppercase; font-weight:700; color:#4f6b55; margin:0 0 6px; }
+.ms-row{ display:flex; align-items:center; gap:10px; padding:7px 0; max-width:640px; border-top:1px solid rgba(107,143,113,0.18); }
+.ms-row:first-of-type{ border-top:0; }
+.ms-name{ flex:1; min-width:0; font-size:15px; color:#221D14; overflow-wrap:anywhere; }
+.ms-tag{ display:inline-block; margin-top:2px; font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; }
+.ms-tag.wait{ background:#f6ecdc; color:#8a5a1c; }
+.ms-tag.live{ background:#e3ede2; color:#3d5a42; }
+html[data-theme="dark"] .ms-tag.wait{ background:rgba(214,160,90,0.18); color:#e6bf8a; }
+html[data-theme="dark"] .ms-tag.live{ background:rgba(140,190,145,0.18); color:#b5d6b8; }
+.ms-out{ flex:none; padding:5px 12px; background:#fff; color:#8a4b3c; border:1px solid #d8bdb5; border-radius:999px; font-family:inherit; font-size:13px; cursor:pointer; }
+.ms-out:hover{ border-color:#a8594a; }
+.ms-note{ margin:4px 0 0; font-size:13px; color:#6b6457; }
+html[data-theme="dark"] .ms-box{ background:rgba(107,143,113,0.16); }
+html[data-theme="dark"] .ms-box .cb-head{ color:#a9c4ae; }
+html[data-theme="dark"] .ms-name{ color:var(--ink-body, #e8e2d6); }
+html[data-theme="dark"] .ms-note{ color:var(--ink-soft, #b9b2a4); }
+html[data-theme="dark"] .ms-out{ background:transparent; color:#e0a99b; border-color:#7d5a51; }
+.sa-item{ border:1px solid #e2dbcb; border-radius:10px; padding:12px 14px; margin:0 0 12px; background:#fff; }
+.sa-state{ font-size:17px; font-weight:700; color:#33493A; margin:0 0 6px; }
+.sa-line{ margin:0 0 3px; font-size:14px; color:#3d3a33; }
+.sa-line b{ font-weight:600; color:#6b6457; }
+.sa-acts{ display:flex; gap:8px; margin-top:10px; }
+.sa-acts button{ padding:6px 14px; border-radius:999px; font-family:inherit; font-size:14px; cursor:pointer; background:#fff; border:1px solid #c9c2b3; color:#43403a; }
+.sa-acts .sa-ok{ background:#6B8F71; border-color:#6B8F71; color:#fff; }
+.sa-preview{ border:1px solid #e2dbcb; border-radius:10px; padding:12px 14px; margin:10px 0 4px; background:#fbfaf6; }
 .rm-box p{ margin:0; font-size:15px; line-height:1.5; color:#221D14; }
 .rm-box .cb-head{ font-size:12px; letter-spacing:0.1em; text-transform:uppercase; font-weight:700; color:#5d6b7a; margin-bottom:4px; display:flex; align-items:center; gap:7px; }
 .rm-box .cb-head svg{ width:14px; height:14px; flex:none; }
@@ -5135,7 +5228,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
   document.body.appendChild(overlay);
   const card = overlay.firstChild;
   let busy = false;
-  function closeOverlay(){ if(!busy && launched) overlay.hidden = true; }
+  function closeOverlay(){ if(!busy && launched && !card.querySelector('.su-ch')) overlay.hidden = true; }
   overlay.addEventListener('click', e => { if(e.target === overlay) closeOverlay(); });
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && !overlay.hidden) closeOverlay(); });
 
@@ -5299,7 +5392,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
              <label class="cc-check"><input type="checkbox" id="ccSaved"> I have saved my recovery code</label>`,
       primary: 'Open my journal', working: 'Opening…',
       isReady: () => card.querySelector('#ccSaved').checked,
-      onPrimary: async () => { await openJournal(rawKey); },
+      onPrimary: async () => { newJournal = true; await openJournal(rawKey); },
       after: () => {
         card.querySelector('#ccCopy').onclick = () => {
           const b = card.querySelector('#ccCopy');
@@ -5919,12 +6012,12 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
         const off = card.querySelector('#rnIntroOff');
         if(off && off.checked) ls.set(RN_INTRO_OFF(), '1');
         overlay.hidden = true;
-        maybeAskState();
       },
     });
   }
-  // Reviewers are asked, each time the journal opens, to share a state they
-  // like to shift into, as an example for newcomers. It goes straight into
+  // People at least in Level 2, and reviewers, are asked once (on reaching the
+  // State Cards) to share a state they like to shift into, as an example for
+  // newcomers (see canShareState). It goes straight into
   // shared_states (supabase-setup-5.sql), which keeps no record of who wrote
   // it, and shows on the State Cards intro page for everyone. That they have
   // shared is kept only in their own encrypted journal ('shared'), so the ask
@@ -5939,38 +6032,207 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     ['stMood',     'Mood', 'How it feels'],
     ['stVisual',   'The visual that takes you there', 'Where you go in your mind to feel it', 1],
   ];
-  async function maybeAskState(){
-    if(!isReviewer || isAdmin || ls.get(STATE_OFF())) return;
-    if(jmem(WHOLE.shared, null)) return;
-    if(!overlay.hidden) return;                 // something else is open
+  // Who is asked to share (Alexis, Dec 2026: not people brand new to the
+  // community): those who said at sign-up that they are in Level 2, anyone for
+  // whom Level 2 has opened in the journal, and reviewers. Not the admin.
+  const viewing = () => { try { return typeof VIEWING !== 'undefined' && !!VIEWING; } catch(_){ return false; } };   // an earlier journal is open (app.js)
+  // said at sign-up that they are partway through or finished Level 2: Level 2
+  // is open for them (Alexis, Dec 2026); read by app.js levelOpen()
+  window.cloudSaysLevel2 = () => { const s = jmem(WHOLE.signup, null); return !!s && (s.far === 'l2part' || s.far === 'l2done'); };
+  function canShareState(){
+    if(!session || isAdmin) return false;
+    if(isReviewer) return true;
+    const s = jmem(WHOLE.signup, null);
+    if(s && (s.far === 'l2part' || s.far === 'l2done')) return true;
+    try { return typeof window.levelOpen === 'function' && !!window.levelOpen('2'); } catch(_){ return false; }
+  }
+  // asked once, the first time they reach the State Cards page (kept in their
+  // encrypted journal, so once on every device); not if they have shared already
+  function maybeAskState(){
+    if(!canShareState() || ls.get(STATE_OFF())) return;
+    if(jmem(WHOLE.shared, null) || jmem(WHOLE.stateasked, null)) return;
+    if(!overlay.hidden || viewing()) return;    // something else is open
+    if(typeof tourActive !== 'undefined' && tourActive) return;
+    mem.set(WHOLE.stateasked, JSON.stringify(1)); window.cloudTouch('stateasked');
     stepShareState();
   }
-  function stepShareState(){
+  // "+ Share a state with the community" under the shared states on the State
+  // Cards page, for the same people, so they can share later or share another
+  function startStateShare(){
+    let t = 0;
+    // the intro page (under the shared states) and the page with their own
+    // cards (under "+ Add a card")
+    const spots = [['scShared', 'scShareBox', 'scShareBtn'], ['scAdd', 'scShareBox2', 'scShareBtn2']];
+    const paint = () => {
+      let any = false;
+      for(const [at, boxId, btnId] of spots){
+        const anchor = document.getElementById(at);
+        let box = document.getElementById(boxId);
+        if(!anchor || !canShareState() || viewing()){ if(box) box.remove(); continue; }
+        any = true;
+        if(!box){
+          box = document.createElement('div'); box.id = boxId; box.className = 'sc-sharebox';
+          box.innerHTML = `<button type="button" class="sc-sharebtn" id="${btnId}">+ Share a state with the community</button>`;
+          box.firstChild.onclick = () => stepShareState();
+        }
+        if(anchor.nextSibling !== box) anchor.after(box);
+      }
+      if(any) setTimeout(maybeAskState, 700);
+    };
+    new MutationObserver(() => { clearTimeout(t); t = setTimeout(paint, 60); }).observe(document.body, { childList: true, subtree: true });
+    paint();
+  }
+  // Shares wait for an admin (supabase-setup-15.sql, Alexis, Dec 2026). The
+  // form leads to a confirm step (Confirm / Cancel, which goes back to the form
+  // with the words kept), then Alexis's thank-you. The row carries only the
+  // SHA-256 of a random secret; the secret is kept in the sharer's encrypted
+  // journal ('mystates'), so they can see and withdraw it and no one else can
+  // tell whose it is, the admin included.
+  const STATE_THANKS = 'Thank you for your contribution to the community. An admin will confirm your submission and it will be posted for everyone to see in 3-5 days.';
+  const hex = u8 => [...new Uint8Array(u8)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const sha256hex = async t => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
+  const myStates = () => { const l = jmem(WHOLE.mystates, []); return Array.isArray(l) ? l.filter(x => x && /^[0-9a-f]{64}$/.test(x.t)) : []; };
+  const setMyStates = l => { mem.set(WHOLE.mystates, JSON.stringify(l)); window.cloudTouch('mystates'); };
+  const msMissing = e => !!e && (e.status === 404 || e.code === 'PGRST202' || e.code === 'PGRST204' || e.code === '42883' || e.code === '42703'
+    || (e.status === 400 && /owner_hash|status|my_shared_states|withdraw_shared_state/.test(e.message || '')));
+  function stepShareState(keep){
+    keep = keep || {};
     step({
       title: 'Share a favorite state', wide: true,
       html: `<p class="confirm-text">Is there a state you love shifting into? Share it here to help newcomers see what a shift can look like.</p>
-             <p class="confirm-text confirm-tip st-anon">It will be added to the State Cards page for everyone using the journal, anonymously. Your name is not saved with it.</p>
+             <p class="confirm-text confirm-tip st-anon">Once an admin has confirmed it, it will be added to the State Cards page for everyone using the journal, anonymously. Your name is not saved with it.</p>
              ${STATE_FIELDS.map(([id, lab, ph, big]) => `<label for="${id}">${lab}</label>` +
-               (big ? `<textarea id="${id}" class="st-box" maxlength="800" placeholder="${ph}"></textarea>`
-                    : `<input type="text" id="${id}" maxlength="300" placeholder="${ph}">`)).join('')}
-             <label class="rn-intro-off"><input type="checkbox" id="stOff"> Don't ask me again</label>`,
-      primary: 'Share', working: 'Sharing…', secondary: 'Maybe later',
+               (big ? `<textarea id="${id}" class="st-box" maxlength="800" placeholder="${ph}">${esc(keep[id] || '')}</textarea>`
+                    : `<input type="text" id="${id}" maxlength="300" placeholder="${ph}" value="${esc(keep[id] || '')}">`)).join('')}
+`,
+      primary: 'Share', secondary: 'Maybe later',
       isReady: () => val('stState').trim().length > 0,
-      onSecondary: () => {
-        const off = card.querySelector('#stOff');
-        if(off && off.checked) ls.set(STATE_OFF(), '1');
-        overlay.hidden = true;
-      },
+      onSecondary: () => { overlay.hidden = true; },
       onPrimary: async () => {
-        const row = {};
-        STATE_FIELDS.forEach(([id]) => { const v = val(id).trim(); if(v) row[id.slice(2).toLowerCase()] = v; });
-        await api('/rest/v1/shared_states', { method: 'POST', prefer: 'return=minimal', body: row });
-        mem.set(WHOLE.shared, JSON.stringify(1)); window.cloudTouch('shared');
-        ls.set(STATE_OFF(), '1');
-        step({ title: 'Thank you', html: '<p class="confirm-text">Your state has been added to the State Cards page, anonymously.</p>',
-               primary: 'Close', onPrimary: async () => { overlay.hidden = true; } });
+        const form = {};
+        STATE_FIELDS.forEach(([id]) => { form[id] = val(id).trim(); });
+        stepConfirmState(form);
       },
     });
+  }
+  function stepConfirmState(form){
+    const lines = STATE_FIELDS.slice(1).filter(([id]) => form[id])
+      .map(([id, lab]) => `<p class="sa-line"><b>${esc(lab)}:</b> ${esc(form[id])}</p>`).join('');
+    step({
+      title: 'Share this state?', wide: true,
+      html: `<p class="confirm-text">This is what will be shared, without your name:</p>
+             <div class="sa-preview"><p class="sa-state">${esc(form.stState)}</p>${lines}</div>`,
+      primary: 'Confirm', working: 'Sharing…', secondary: 'Cancel',
+      onSecondary: () => stepShareState(form),
+      onPrimary: async () => {
+        const row = {};
+        STATE_FIELDS.forEach(([id]) => { if(form[id]) row[id.slice(2).toLowerCase()] = form[id]; });
+        const t = hex(rnd(32));
+        row.owner_hash = await sha256hex(t);
+        try { await api('/rest/v1/shared_states', { method: 'POST', prefer: 'return=minimal', body: row }); }
+        catch(e){
+          if(msMissing(e)) throw friendly(isAdmin
+            ? 'Sharing states needs supabase-setup-15.sql. Run it in Supabase (SQL Editor > New query > Run), then try again.'
+            : 'Sharing states is not switched on yet. Please try again in a few days.', e);
+          throw e;
+        }
+        setMyStates(myStates().concat([{ t, s: form.stState.slice(0, 300), d: new Date().toISOString().slice(0, 10) }]));
+        mem.set(WHOLE.shared, JSON.stringify(1)); window.cloudTouch('shared');
+        ls.set(STATE_OFF(), '1');
+        step({ title: 'Thank you', html: `<p class="confirm-text">${STATE_THANKS}</p>`,
+               primary: 'Close', onPrimary: async () => { overlay.hidden = true; } });
+        paintMyStates();
+      },
+    });
+  }
+  // "Your shared states" on the home page, for anyone who has shared one: each
+  // with whether it is waiting or posted, and Withdraw. States an admin declined
+  // or removed no longer come back from the server and drop off the list.
+  async function paintMyStates(){
+    const bar = document.querySelector('.save-bar'); if(!bar || !session) return;
+    let box = bar.querySelector('.ms-box');
+    const list = myStates();
+    if(!list.length){ if(box) box.remove(); return; }
+    if(!box){ box = document.createElement('div'); box.className = 'ms-box'; }
+    const col = bar.querySelector('.rm-col'), after = col || bar.querySelector('.marks') || bar.querySelector('.cloud-box');
+    if(after && after.nextSibling !== box) after.after(box);
+    let rows = null;
+    try { rows = await api('/rest/v1/rpc/my_shared_states', { method: 'POST', body: { tokens: list.map(x => x.t) } }) || []; }
+    catch(_){ rows = null; }
+    const items = await myStateItems(list, rows);
+    if(rows && items.length !== list.length) setMyStates(items.map(i => i.x));
+    if(!items.length){ box.remove(); return; }
+    box.innerHTML = `<p class="cb-head">Your shared states</p>` + items.map((i, n) => `
+      <div class="ms-row"><div class="ms-name">${esc(i.name)}<br>${i.status === 'approved'
+        ? '<span class="ms-tag live">Posted for everyone</span>'
+        : i.status === 'pending' ? '<span class="ms-tag wait">Waiting for an admin</span>' : ''}</div>
+        ${rows ? `<button type="button" class="ms-out" data-ms="${n}">Withdraw</button>` : ''}</div>`).join('') +
+      (rows ? '' : '<p class="ms-note">Could not check them right now.</p>');
+    box.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => stepWithdrawState(items[+b.dataset.ms]));
+  }
+  // pair each kept secret with its row by hashing the secret
+  async function myStateItems(list, rows){
+    if(!rows) return list.map(x => ({ x, name: x.s, status: null }));
+    const by = {}; rows.forEach(r => { by[r.owner_hash] = r; });
+    const out = [];
+    for(const x of list){ const r = by[await sha256hex(x.t)]; if(r) out.push({ x, name: r.state, status: r.status }); }
+    return out;
+  }
+  function stepWithdrawState(i){
+    step({
+      title: 'Withdraw this state?',
+      html: `<p class="confirm-text">“${esc(i.name)}” will be ${i.status === 'approved' ? 'taken off the State Cards page for everyone' : 'withdrawn before it is posted'}. This cannot be undone.</p>`,
+      primary: 'Withdraw', warn: true, working: 'Withdrawing…', secondary: 'Keep it',
+      onPrimary: async () => {
+        await api('/rest/v1/rpc/withdraw_shared_state', { method: 'POST', body: { token: i.x.t } });
+        setMyStates(myStates().filter(x => x.t !== i.x.t));
+        overlay.hidden = true;
+        paintMyStates();
+      },
+    });
+  }
+  // ---- Admin: approve shared states (supabase-setup-15.sql)
+  async function stepApproveStates(){
+    waitStep('States to approve', 'Loading…');
+    let l;
+    try { l = await api('/rest/v1/shared_states?select=id,state,language,breath,posture,mood,visual,shared_on&status=eq.pending&order=shared_on,id') || []; }
+    catch(e){
+      const msg = msMissing(e) ? 'Approving states needs supabase-setup-15.sql. Run it in Supabase (SQL Editor > New query > Run), then try again.'
+                               : 'The states could not be loaded. Please try again.';
+      return step({ title: 'States to approve', html: `<p class="confirm-text">${msg}</p>`, primary: 'Close', onPrimary: async () => { overlay.hidden = true; } });
+    }
+    const labs = STATE_FIELDS.slice(1).map(([id, lab]) => [id.slice(2).toLowerCase(), lab]);
+    step({
+      title: 'States to approve', wide: true,
+      html: (l.length ? `<p class="confirm-text">Shared anonymously. Approve to post a state on the State Cards page for everyone; decline to delete it.</p>` +
+          l.map(r => `<div class="sa-item"><p class="sa-state">${esc(r.state)}</p>` +
+            labs.filter(([k]) => r[k]).map(([k, lab]) => `<p class="sa-line"><b>${esc(lab)}:</b> ${esc(r[k])}</p>`).join('') +
+            `<p class="sa-line"><b>Shared:</b> ${esc(r.shared_on || '')}</p>` +
+            `<div class="sa-acts"><button type="button" class="sa-ok" data-ok="${esc(r.id)}">Approve</button>` +
+            `<button type="button" data-no="${esc(r.id)}">Decline</button></div></div>`).join('')
+        : '<p class="confirm-text">No states are waiting. New ones will show here.</p>'),
+      primary: 'Close', onPrimary: async () => { overlay.hidden = true; paintPendingCount(); },
+      after: () => {
+        card.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => {
+          b.disabled = true;
+          try { await api('/rest/v1/shared_states?id=eq.' + encodeURIComponent(b.dataset.ok), { method: 'PATCH', prefer: 'return=minimal', body: { status: 'approved' } });
+                paintPendingCount(); stepApproveStates(); }
+          catch(_){ b.disabled = false; err('That did not work. Please try again.'); }
+        });
+        card.querySelectorAll('[data-no]').forEach(b => b.onclick = () => {
+          const r = l.find(x => String(x.id) === b.dataset.no);
+          step({ title: 'Decline this state?', html: `<p class="confirm-text">“${esc(r ? r.state : '')}” will be deleted and not posted. This cannot be undone.</p>`,
+            primary: 'Decline', warn: true, working: 'Declining…', secondary: 'Back', onSecondary: () => stepApproveStates(),
+            onPrimary: async () => { await api('/rest/v1/shared_states?id=eq.' + encodeURIComponent(b.dataset.no), { method: 'DELETE', prefer: 'return=minimal' });
+              paintPendingCount(); stepApproveStates(); } });
+        });
+      },
+    });
+  }
+  async function paintPendingCount(){
+    const b = document.getElementById('cloudStates'); if(!b) return;
+    try { const l = await api('/rest/v1/shared_states?select=id&status=eq.pending') || [];
+          b.textContent = l.length ? `States to approve (${l.length} waiting)` : 'States to approve'; } catch(_){}
   }
   // Pins (supabase-setup-12.sql, Alexis): a note can point at an exact spot on
   // the page. The spot is kept as the path to the element tapped inside
@@ -6659,6 +6921,14 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
                            : '<br>None yet this month';
     return `<br><br>Journal opened by readers and reviewers${rows}`;
   }
+  // Sign-up answers, counts only (supabase-setup-16.sql); nothing before it is run
+  async function signupHTML(){
+    let rows;
+    try { rows = await api('/rest/v1/rpc/signup_tally', { method: 'POST', body: {} }) || []; } catch(_){ return ''; }
+    const n = (q, a) => { const r = rows.find(x => x.question === q && x.answer === a); return r ? Number(r.people) || 0 : 0; };
+    return '<br><br>Sign-up answers' + SIGNUP_Q.map(([, q, title, ch]) => `<br><em>${esc(title)}</em>` +
+      ch.map(([v, lab]) => `<br>${esc(lab)}: <strong>${n(q, v).toLocaleString()}</strong>`).join('')).join('');
+  }
   async function paintUsageTotal(){
     const n = document.getElementById('cloudUsage'); if(!n) return;
     try {
@@ -6667,7 +6937,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
                          return `${v.toLocaleString()} ${v === 1 ? 'hour' : 'hours'}`; };
       const times = c => { const v = Number(c) || 0; return `${v.toLocaleString()} ${v === 1 ? 'time' : 'times'}`; };
       n.innerHTML = `Journal used in total<br>Readers and reviewers: <strong>${hrs(t.readers)}</strong><br>Admins: <strong>${hrs(t.admins)}</strong>`
-        + openedHTML(t, times);
+        + openedHTML(t, times) + await signupHTML();
       n.hidden = false;
     } catch(_){ n.hidden = true; }
   }
@@ -6683,6 +6953,7 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReviewers">Manage reviewers</button>' : ''}
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudReviews">Reader reviews</button>' : ''}
       ${isAdmin ? '<button type="button" class="cloud-main" id="cloudProblems">Reported problems</button>' : ''}
+      ${isAdmin ? '<button type="button" class="cloud-main" id="cloudStates">States to approve</button>' : ''}
       ${isAdmin ? '<p class="cb-usage" id="cloudUsage" hidden></p>' : ''}
       <div class="cloud-links">
         ${isAdmin ? '' : '<button type="button" class="cloud-link" id="cloudReview">Leave a review</button>'}
@@ -6703,11 +6974,13 @@ body.locked > *:not(.cloud-overlay){ display:none !important; }
     if(isAdmin) box.querySelector('#cloudReviewers').onclick = () => stepReviewers();
     if(isAdmin) box.querySelector('#cloudReviews').onclick = () => stepReviews();
     if(isAdmin){ box.querySelector('#cloudProblems').onclick = () => stepProblems(false); paintProblemCount(); }
+    if(isAdmin){ box.querySelector('#cloudStates').onclick = () => stepApproveStates(); paintPendingCount(); }
     if(!isAdmin && !isReviewer) box.querySelector('#cloudReport').onclick = () => stepReport(notePlace());
     if(isAdmin) paintUsageTotal();
     if(!isAdmin) box.querySelector('#cloudReview').onclick = () => stepReview(false);
     if(isAdmin || isReviewer) box.querySelector('#cloudNotes').onclick = () => stepAllNotes();
     paintReminderBox(bar);
+    paintMyStates();
     paintStatus();
   };
   setInterval(paintStatus, 30000);
